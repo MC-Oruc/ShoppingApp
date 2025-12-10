@@ -1,4 +1,5 @@
 {
+	// Workspace folders
     "folders": [
         {
             "name": "app",
@@ -7,24 +8,74 @@
         {
             "name": "Gradle Scripts",
             "path": "./gradle"
+        },
+        {
+            "name": "Project Scripts",
+            "path": "scripts"
         }
     ],
     "settings": {
+		// Editor indentation and whitespace visibility
+		"editor.detectIndentation": false,
+		"editor.formatOnSave": false,
+		"editor.insertSpaces": false,
+		"editor.renderWhitespace": "trailing",
+        // Explorer nesting defaults
         "explorer.fileNesting.enabled": true,
         "explorer.fileNesting.expand": false,
+		// Force LF (Unix) line endings
+		"files.eol": "\n",
+        // Hide common generated/OS files in Explorer
+        "files.exclude": {
+                    "**/*.iml": true,
+                    "**/.DS_Store": true,
+                    "**/.git": true,
+                    "**/.gradle": true,
+                    "**/.hg": true,
+                    "**/.svn": true,
+                    "**/CVS": true,
+                    "**/Thumbs.db": true,
+                    "**/app/build": true,
+                    "**/build": true,
+                    "**/local.properties": false
+                },
+		// Whitespace cleanup on save
+		"files.insertFinalNewline": true,
+        "files.trimFinalNewlines": true,
+        "files.trimTrailingWhitespace": true,
+        // Ignore noisy build paths for file watching
+        "files.watcherExclude": {
+                    "**/.gradle/**": true,
+                    "**/app/build/**": true,
+                    "**/build/**": true
+                },
+        // Remove generated clutter from search results
+        "search.exclude": {
+                    "**/*.iml": true,
+                    "**/.DS_Store": true,
+                    "**/.git": true,
+                    "**/.gradle/**": true,
+                    "**/.hg": true,
+                    "**/.svn": true,
+                    "**/CVS": true,
+                    "**/Thumbs.db": true,
+                    "**/app/build/**": true,
+                    "**/build/**": true
+                },
+        // Light custom tinting for guides and minimap
         "workbench.colorCustomizations": {
-            "editorIndentGuide.background1": "#FFFF4080",
-            "editorIndentGuide.background2": "#7FFF7F80",
-            "editorIndentGuide.background3": "#FF7FFF80",
-            "editorIndentGuide.background4": "#4FECEC80",
-            "editorIndentGuide.background5": "#FFC0CB80",
-            "editorIndentGuide.background6": "#ADD8E680",
             "editorIndentGuide.activeBackground1": "#ffff40",
             "editorIndentGuide.activeBackground2": "#7fff7f",
             "editorIndentGuide.activeBackground3": "#ff7fff",
             "editorIndentGuide.activeBackground4": "#4fecec",
             "editorIndentGuide.activeBackground5": "#ffc0cb",
             "editorIndentGuide.activeBackground6": "#add8e6",
+            "editorIndentGuide.background1": "#FFFF4080",
+            "editorIndentGuide.background2": "#7FFF7F80",
+            "editorIndentGuide.background3": "#FF7FFF80",
+            "editorIndentGuide.background4": "#4FECEC80",
+            "editorIndentGuide.background5": "#FFC0CB80",
+            "editorIndentGuide.background6": "#ADD8E680",
             "minimap.background": "#00000000",
             "scrollbar.shadow": "#00000000"
         },

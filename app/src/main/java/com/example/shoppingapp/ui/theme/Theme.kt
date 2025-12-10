@@ -87,9 +87,9 @@ fun ShoppingAppTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    
+
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    
+
     // Animasyonlu renk geçişleri
     val animatedColorScheme = colorScheme.copy(
         primary = animateColor(colorScheme.primary),
