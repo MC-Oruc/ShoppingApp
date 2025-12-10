@@ -1,0 +1,47 @@
+# Gradle
+/.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Local configuration
+/local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# Generated / compiled outputs
+*.apk
+*.aab
+*.ap_
+*.aar
+*.dex
+*.class
+*.so
+*.hprof
+captures/
+outputs/
+
+# Native / external builds
+.cxx/
+.externalNativeBuild/
+
+# Logs
+*.log
+
+# Signing keys (never commit real keys)
+*.jks
+*.keystore
+*.pem
+*.p12
+
+# OS junk
+.DS_Store
+Thumbs.db
+/build
