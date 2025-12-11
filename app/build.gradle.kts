@@ -21,7 +21,21 @@ android {
     }
 
     buildTypes {
-        release {
+        // Fastest build that still mimics release (no debugging tools, but no
+        // code shrinking/obfuscation). Good for testers and quick QA builds.
+        create("fastRelease") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+
+        // Full production-ready release: shrink, obfuscate, and resource strip.
+        // Replace the signing config with your real release keystore.
+        getByName("release") {
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
 
