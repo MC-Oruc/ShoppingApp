@@ -25,9 +25,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.example.shoppingapp.data.AppStateRepository
 import com.example.shoppingapp.data.SettingsRepository
+import com.example.shoppingapp.data.appStateDataStore
 import com.example.shoppingapp.data.settingsDataStore
-import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.ui.screens.CategoryMenuScreen
 import com.example.shoppingapp.ui.screens.OrderScreen
 import com.example.shoppingapp.ui.screens.SettingsScreen
@@ -36,8 +38,26 @@ import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.AppLanguage
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.stringsFor
+import com.example.shoppingapp.model.MainCategory
+import com.example.shoppingapp.model.Order
+import com.example.shoppingapp.model.Priority
+import com.example.shoppingapp.model.SubCategory
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+
+private val defaultMainCategories = listOf(
+    MainCategory(1, "Ev"),
+    MainCategory(2, "İş"),
+    MainCategory(3, "Okul")
+)
+
+private val defaultOrders = listOf(
+    Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+    Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK),
+    Order(3, "Granola 500g - Fıstık", false, Priority.LOW, mainCategoryId = 1, subCategory = SubCategory.FOOD, note = "Şekersiz olsun"),
+    Order(4, "Deterjan 3L", false, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.TOOL),
+    Order(5, "Şampuan", true, Priority.LOW, mainCategoryId = 2, subCategory = SubCategory.PERSONAL)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,17 +111,54 @@ fun MainApp(
     appLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit
 ) {
+    val context = LocalContext.current
+    val appStateRepository = remember { AppStateRepository(context.appStateDataStore) }
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
     val scope = rememberCoroutineScope()
-    val mainCategories = remember {
-        mutableStateListOf(
-            MainCategory(1, "Ev"),
-            MainCategory(2, "İş"),
-            MainCategory(3, "Okul")
-        )
-    }
-    var nextMainCategoryId by rememberSaveable { mutableIntStateOf(4) }
+    val mainCategories = remember { mutableStateListOf<MainCategory>() }
+    val orders = remember { mutableStateListOf<Order>() }
+    var nextMainCategoryId by rememberSaveable { mutableIntStateOf(1) }
+    var nextOrderId by rememberSaveable { mutableIntStateOf(1) }
     var selectedMainCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.ensureDefaults(defaultMainCategories, defaultOrders)
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.categoriesFlow.collectLatest { saved ->
+            mainCategories.clear()
+            mainCategories.addAll(saved)
+            nextMainCategoryId = (mainCategories.maxOfOrNull { it.id } ?: 0) + 1
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.ordersFlow.collectLatest { saved ->
+            orders.clear()
+            orders.addAll(saved)
+            nextOrderId = (orders.maxOfOrNull { it.id } ?: 0) + 1
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.selectedMainCategoryFlow.collectLatest { saved ->
+            selectedMainCategoryId = saved
+        }
+    }
+
+    val persistCategories: () -> Unit = {
+        scope.launch { appStateRepository.saveCategories(mainCategories) }
+    }
+
+    val persistOrders: () -> Unit = {
+        scope.launch { appStateRepository.saveOrders(orders) }
+    }
+
+    val persistSelectedCategory: (Int?) -> Unit = { id ->
+        selectedMainCategoryId = id
+        scope.launch { appStateRepository.saveSelectedMainCategory(id) }
+    }
 
     Box(
         modifier = Modifier
@@ -126,31 +183,38 @@ fun MainApp(
                     mainCategories = mainCategories,
                     selectedMainCategoryId = selectedMainCategoryId,
                     onCategorySelected = { categoryId ->
-                        selectedMainCategoryId = categoryId
+                        persistSelectedCategory(categoryId)
                         scope.launch { pagerState.animateScrollToPage(1) }
                     },
                     onAddCategory = { name ->
                         if (name.isNotBlank()) {
                             mainCategories.add(MainCategory(nextMainCategoryId++, name.trim()))
+                            persistCategories()
                         }
                     },
                     onRenameCategory = { id, name ->
                         val index = mainCategories.indexOfFirst { it.id == id }
                         if (index != -1 && name.isNotBlank()) {
                             mainCategories[index] = mainCategories[index].copy(name = name.trim())
+                            persistCategories()
                         }
                     },
                     onDeleteCategory = { id ->
                         mainCategories.removeAll { it.id == id }
                         if (selectedMainCategoryId == id) {
-                            selectedMainCategoryId = null
+                            persistSelectedCategory(null)
                         }
+                        persistCategories()
                     }
                 )
                 1 -> OrderScreen(
                     mainCategories = mainCategories,
                     selectedMainCategoryId = selectedMainCategoryId,
-                    onMainCategoryChange = { selectedMainCategoryId = it },
+                    orders = orders,
+                    nextOrderId = nextOrderId,
+                    onNextOrderIdChange = { nextOrderId = it },
+                    onOrdersChange = { persistOrders() },
+                    onMainCategoryChange = { persistSelectedCategory(it) },
                     onNavigateToSettings = {
                         scope.launch { pagerState.animateScrollToPage(2) }
                     }

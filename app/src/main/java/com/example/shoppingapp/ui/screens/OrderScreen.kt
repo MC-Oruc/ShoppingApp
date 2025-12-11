@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,22 +68,15 @@ import com.example.shoppingapp.ui.strings.LocalAppStrings
 @Composable
 fun OrderScreen(
     mainCategories: List<MainCategory>,
+    orders: SnapshotStateList<Order>,
     selectedMainCategoryId: Int?,
+    nextOrderId: Int,
+    onNextOrderIdChange: (Int) -> Unit,
+    onOrdersChange: (List<Order>) -> Unit,
     onMainCategoryChange: (Int?) -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val orders = remember {
-        mutableStateListOf(
-            Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
-            Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK),
-            Order(3, "Granola 500g - Fıstık", false, Priority.LOW, mainCategoryId = 1, subCategory = SubCategory.FOOD, note = "Şekersiz olsun"),
-            Order(4, "Deterjan 3L", false, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.TOOL),
-            Order(5, "Şampuan", true, Priority.LOW, mainCategoryId = 2, subCategory = SubCategory.PERSONAL)
-        )
-    }
-
-    var nextId by rememberSaveable { mutableIntStateOf(6) }
     var newOrderTitle by rememberSaveable { mutableStateOf("") }
     var newOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
     var newOrderMainCategoryId by rememberSaveable { mutableStateOf(selectedMainCategoryId) }
@@ -134,8 +128,9 @@ fun OrderScreen(
     fun addOrder() {
         val title = newOrderTitle.trim()
         if (title.isEmpty()) return
+        val newId = nextOrderId
         orders.add(0, Order(
-            id = nextId++,
+            id = newId,
             title = title,
             received = false,
             priority = newOrderPriority,
@@ -143,6 +138,8 @@ fun OrderScreen(
             subCategory = newOrderSubCategory,
             note = newOrderNote.trim()
         ))
+        onNextOrderIdChange(newId + 1)
+        onOrdersChange(orders)
         newOrderTitle = ""
         newOrderNote = ""
         newOrderPriority = Priority.MEDIUM
@@ -303,9 +300,13 @@ fun OrderScreen(
                             val index = orders.indexOfFirst { it.id == order.id }
                             if (index != -1 && !orders[index].received) {
                                 orders[index] = orders[index].copy(received = true)
+                                onOrdersChange(orders)
                             }
                         },
-                        onRemove = { orders.remove(order) }
+                        onRemove = {
+                            orders.remove(order)
+                            onOrdersChange(orders)
+                        }
                     )
                 }
             }
@@ -337,9 +338,19 @@ fun OrderScreen(
 @Composable
 fun OrderPreview() {
     ShoppingAppTheme {
+        val previewOrders = remember {
+            mutableStateListOf(
+                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK)
+            )
+        }
         OrderScreen(
             mainCategories = listOf(MainCategory(1, "Ev")),
+            orders = previewOrders,
             selectedMainCategoryId = null,
+            nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
+            onNextOrderIdChange = {},
+            onOrdersChange = {},
             onMainCategoryChange = {},
             onNavigateToSettings = {}
         )
@@ -350,9 +361,19 @@ fun OrderPreview() {
 @Composable
 fun OrderPreviewDark() {
     ShoppingAppTheme(themeMode = ThemeMode.DARK) {
+        val previewOrders = remember {
+            mutableStateListOf(
+                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK)
+            )
+        }
         OrderScreen(
             mainCategories = listOf(MainCategory(1, "Ev")),
+            orders = previewOrders,
             selectedMainCategoryId = null,
+            nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
+            onNextOrderIdChange = {},
+            onOrdersChange = {},
             onMainCategoryChange = {},
             onNavigateToSettings = {}
         )
