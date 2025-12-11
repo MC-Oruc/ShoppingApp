@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,6 +60,7 @@ fun CategoryMenuScreen(
     onRenameCategory: (Int, String) -> Unit,
     onDeleteCategory: (Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf<MainCategory?>(null) }
     var inputText by rememberSaveable { mutableStateOf("") }
@@ -76,7 +78,7 @@ fun CategoryMenuScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Kategoriler", fontWeight = FontWeight.Bold) },
+                title = { Text(strings.categoryTitle, fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -86,7 +88,7 @@ fun CategoryMenuScreen(
             ExtendedFloatingActionButton(
                 onClick = { openAdd() },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Kategori Ekle") }
+                text = { Text(strings.categoryAdd) }
             )
         }
     ) { innerPadding ->
@@ -99,7 +101,7 @@ fun CategoryMenuScreen(
         ) {
             item {
                 Text(
-                    text = "Ana kategorileri düzenleyin. Seçtiğiniz kategoriye göre orta ekrandaki siparişler süzülür.",
+                    text = strings.categoryInfo,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -129,7 +131,7 @@ fun CategoryMenuScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "Tümü",
+                            strings.categoryAll,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -193,17 +195,21 @@ fun CategoryMenuScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Bu kategoriye ait siparişleri göster",
+                                text = strings.categoryShowOrders,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         IconButton(onClick = { openEdit(category) }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Düzenle")
+                            Icon(Icons.Default.Edit, contentDescription = strings.categoryEdit)
                         }
                         IconButton(onClick = { onDeleteCategory(category.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Sil", tint = MaterialTheme.colorScheme.error)
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = strings.categoryDelete,
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                         if (isSelected) {
                             Icon(
@@ -225,12 +231,12 @@ fun CategoryMenuScreen(
                 showAddDialog = false
                 showEditDialog = null
             },
-            title = { Text(if (isEdit) "Kategori Düzenle" else "Yeni Kategori") },
+            title = { Text(if (isEdit) strings.categoryDialogEditTitle else strings.categoryDialogNewTitle) },
             text = {
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { inputText = it },
-                    label = { Text("Kategori adı") },
+                    label = { Text(strings.categoryNameLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -247,7 +253,7 @@ fun CategoryMenuScreen(
                     showAddDialog = false
                     showEditDialog = null
                 }) {
-                    Text("Kaydet")
+                    Text(strings.actionSave)
                 }
             },
             dismissButton = {
@@ -255,7 +261,7 @@ fun CategoryMenuScreen(
                     showAddDialog = false
                     showEditDialog = null
                 }) {
-                    Text("İptal")
+                    Text(strings.actionCancel)
                 }
             },
             shape = RoundedCornerShape(24.dp)

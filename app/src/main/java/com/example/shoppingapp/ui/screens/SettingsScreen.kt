@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
@@ -46,21 +47,29 @@ import com.example.shoppingapp.ui.components.FeatureItem
 import com.example.shoppingapp.ui.components.ThemeModeItem
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
+import com.example.shoppingapp.ui.strings.AppLanguage
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
     onBack: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ayarlar", fontWeight = FontWeight.Bold) },
+                title = { Text(strings.settingsTitle, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = strings.settingsBackContentDescription
+                        )
                     }
                 }
             )
@@ -75,7 +84,7 @@ fun SettingsScreen(
         ) {
             item {
                 Text(
-                    text = "Görünüm",
+                    text = strings.appearanceTitle,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -88,8 +97,8 @@ fun SettingsScreen(
                 ) {
                     Column {
                         ThemeModeItem(
-                            title = "Sistem Varsayılanı",
-                            subtitle = "Cihaz ayarlarını takip et",
+                            title = strings.themeSystemTitle,
+                            subtitle = strings.themeSystemSubtitle,
                             icon = Icons.Default.Phone,
                             selected = themeMode == ThemeMode.SYSTEM,
                             onClick = { onThemeChange(ThemeMode.SYSTEM) }
@@ -98,8 +107,8 @@ fun SettingsScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                         ThemeModeItem(
-                            title = "Açık Tema",
-                            subtitle = "Her zaman açık mod kullan",
+                            title = strings.themeLightTitle,
+                            subtitle = strings.themeLightSubtitle,
                             icon = Icons.Default.Star,
                             selected = themeMode == ThemeMode.LIGHT,
                             onClick = { onThemeChange(ThemeMode.LIGHT) }
@@ -108,8 +117,8 @@ fun SettingsScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                         ThemeModeItem(
-                            title = "Karanlık Tema",
-                            subtitle = "Her zaman karanlık mod kullan",
+                            title = strings.themeDarkTitle,
+                            subtitle = strings.themeDarkSubtitle,
                             icon = Icons.Default.Lock,
                             selected = themeMode == ThemeMode.DARK,
                             onClick = { onThemeChange(ThemeMode.DARK) }
@@ -121,7 +130,41 @@ fun SettingsScreen(
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Hakkında",
+                    text = strings.languageTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    Column {
+                        ThemeModeItem(
+                            title = strings.languageTurkish,
+                            subtitle = strings.languageTurkishSubtitle,
+                            icon = Icons.Default.Language,
+                            selected = appLanguage == AppLanguage.TURKISH,
+                            onClick = { onLanguageChange(AppLanguage.TURKISH) }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        ThemeModeItem(
+                            title = strings.languageEnglish,
+                            subtitle = strings.languageEnglishSubtitle,
+                            icon = Icons.Default.Language,
+                            selected = appLanguage == AppLanguage.ENGLISH,
+                            onClick = { onLanguageChange(AppLanguage.ENGLISH) }
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = strings.aboutTitle,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -162,12 +205,12 @@ fun SettingsScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Sipariş Takip",
+                                    text = strings.appName,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Versiyon 2.0.0",
+                                    text = strings.aboutVersionLabel,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -177,7 +220,7 @@ fun SettingsScreen(
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                         Text(
-                            text = "Siparişlerinizi kolayca takip edin, kategorilere ayırın ve önceliklendirin.",
+                            text = strings.aboutDescription,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -188,7 +231,7 @@ fun SettingsScreen(
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Özellikler",
+                    text = strings.featuresTitle,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -205,28 +248,28 @@ fun SettingsScreen(
                     ) {
                         FeatureItem(
                             icon = Icons.Default.Search,
-                            title = "Arama & Filtreleme",
-                            description = "Siparişlerinizi hızlıca bulun"
+                            title = strings.featureSearchTitle,
+                            description = strings.featureSearchDescription
                         )
                         FeatureItem(
                             icon = Icons.AutoMirrored.Filled.List,
-                            title = "Kategoriler",
-                            description = "Siparişleri kategorilere ayırın"
+                            title = strings.featureCategoriesTitle,
+                            description = strings.featureCategoriesDescription
                         )
                         FeatureItem(
                             icon = Icons.Default.Warning,
-                            title = "Öncelik Seviyeleri",
-                            description = "Önemli siparişleri öne çıkarın"
+                            title = strings.featurePriorityTitle,
+                            description = strings.featurePriorityDescription
                         )
                         FeatureItem(
                             icon = Icons.Default.Edit,
-                            title = "Notlar",
-                            description = "Siparişlere not ekleyin"
+                            title = strings.featureNotesTitle,
+                            description = strings.featureNotesDescription
                         )
                         FeatureItem(
                             icon = Icons.Default.Lock,
-                            title = "Tema Desteği",
-                            description = "Açık, karanlık veya sistem teması"
+                            title = strings.featureThemeSupportTitle,
+                            description = strings.featureThemeSupportDescription
                         )
                     }
                 }
@@ -242,6 +285,8 @@ fun SettingsPreview() {
         SettingsScreen(
             themeMode = ThemeMode.SYSTEM,
             onThemeChange = {},
+            appLanguage = AppLanguage.TURKISH,
+            onLanguageChange = {},
             onBack = {}
         )
     }

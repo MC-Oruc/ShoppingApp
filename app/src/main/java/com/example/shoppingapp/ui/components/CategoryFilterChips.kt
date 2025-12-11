@@ -16,12 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
 import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.strings.filterLabel
+import com.example.shoppingapp.ui.strings.subCategoryLabel
 
 @Composable
 fun FilterChips(
     selectedFilter: FilterOption,
     onFilterChange: (FilterOption) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -29,7 +33,7 @@ fun FilterChips(
             FilterChip(
                 selected = selectedFilter == filter,
                 onClick = { onFilterChange(filter) },
-                label = { Text(filter.label) },
+                label = { Text(strings.filterLabel(filter)) },
                 leadingIcon = if (selectedFilter == filter) {
                     { Icon(Icons.Default.Check, contentDescription = null, Modifier.size(18.dp)) }
                 } else null,
@@ -48,6 +52,7 @@ fun CategoryFilterChips(
     onCategoryChange: (SubCategory?) -> Unit,
     categories: List<SubCategory>
 ) {
+    val strings = LocalAppStrings.current
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -55,7 +60,7 @@ fun CategoryFilterChips(
             FilterChip(
                 selected = selectedCategory == null,
                 onClick = { onCategoryChange(null) },
-                label = { Text("Tüm Kategoriler") },
+                label = { Text(strings.categoryFilterAll) },
                 leadingIcon = if (selectedCategory == null) {
                     { Icon(Icons.Default.Check, contentDescription = null, Modifier.size(18.dp)) }
                 } else null
@@ -65,7 +70,7 @@ fun CategoryFilterChips(
             FilterChip(
                 selected = selectedCategory == category,
                 onClick = { onCategoryChange(if (selectedCategory == category) null else category) },
-                label = { Text(category.label) },
+                label = { Text(strings.subCategoryLabel(category)) },
                 leadingIcon = {
                     Icon(
                         category.icon,

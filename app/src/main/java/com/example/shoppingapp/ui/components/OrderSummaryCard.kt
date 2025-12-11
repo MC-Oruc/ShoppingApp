@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @Composable
 fun OrderSummaryCard(
@@ -40,6 +41,7 @@ fun OrderSummaryCard(
     selectedFilter: FilterOption,
     onFilterChange: (FilterOption) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -68,7 +70,7 @@ fun OrderSummaryCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "📊 Genel Durum",
+                        text = strings.summaryTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -90,7 +92,7 @@ fun OrderSummaryCard(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "$highPriority öncelikli",
+                                    text = strings.highPriorityLabel(highPriority),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color.White
                                 )
@@ -104,7 +106,7 @@ fun OrderSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SummaryStatItem(
-                        label = "Toplam",
+                        label = strings.summaryTotal,
                         value = total,
                         icon = Icons.AutoMirrored.Filled.List,
                         selected = selectedFilter == FilterOption.ALL,
@@ -112,7 +114,7 @@ fun OrderSummaryCard(
                         modifier = Modifier.weight(1f)
                     )
                     SummaryStatItem(
-                        label = "Bekleyen",
+                        label = strings.summaryPending,
                         value = pending,
                         icon = Icons.Default.Refresh,
                         selected = selectedFilter == FilterOption.PENDING,
@@ -120,7 +122,7 @@ fun OrderSummaryCard(
                         modifier = Modifier.weight(1f)
                     )
                     SummaryStatItem(
-                        label = "Alındı",
+                        label = strings.summaryReceived,
                         value = received,
                         icon = Icons.Default.CheckCircle,
                         selected = selectedFilter == FilterOption.RECEIVED,

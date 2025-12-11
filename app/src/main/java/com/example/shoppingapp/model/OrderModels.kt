@@ -54,4 +54,3 @@ data class Order(
     val note: String = "",
     val createdAt: Long = System.currentTimeMillis()
 )
-

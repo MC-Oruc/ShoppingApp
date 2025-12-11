@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Priority
 import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.strings.priorityLabel
+import com.example.shoppingapp.ui.strings.subCategoryLabel
 
 @Composable
 fun AddOrderDialog(
@@ -43,11 +46,12 @@ fun AddOrderDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                "Yeni Sipariş",
+                strings.addOrderDialogTitle,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -58,15 +62,15 @@ fun AddOrderDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = onTitleChange,
-                    label = { Text("Sipariş Adı") },
-                    placeholder = { Text("Örn. Filtre kahve 250g") },
+                    label = { Text(strings.orderNameLabel) },
+                    placeholder = { Text(strings.orderNamePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
                 )
 
                 Text(
-                    text = "Ana Kategori",
+                    text = strings.mainCategoryLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -83,7 +87,7 @@ fun AddOrderDialog(
                 }
 
                 Text(
-                    text = "Alt Kategori",
+                    text = strings.subCategoryLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -94,7 +98,7 @@ fun AddOrderDialog(
                         FilterChip(
                             selected = subCategory == sub,
                             onClick = { onSubCategoryChange(sub) },
-                            label = { Text(sub.label) },
+                            label = { Text(strings.subCategoryLabel(sub)) },
                             leadingIcon = {
                                 Icon(
                                     sub.icon,
@@ -107,7 +111,7 @@ fun AddOrderDialog(
                 }
 
                 Text(
-                    text = "Öncelik",
+                    text = strings.priorityLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -124,7 +128,7 @@ fun AddOrderDialog(
                         FilterChip(
                             selected = priority == p,
                             onClick = { onPriorityChange(p) },
-                            label = { Text(p.label, maxLines = 1) },
+                            label = { Text(strings.priorityLabel(p), maxLines = 1) },
                             leadingIcon = {
                                 Icon(
                                     p.icon,
@@ -144,8 +148,8 @@ fun AddOrderDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = onNoteChange,
-                    label = { Text("Not (opsiyonel)") },
-                    placeholder = { Text("Ek bilgi...") },
+                    label = { Text(strings.noteLabel) },
+                    placeholder = { Text(strings.notePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 3,
@@ -160,12 +164,12 @@ fun AddOrderDialog(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Ekle")
+                Text(strings.actionAdd)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("İptal")
+                Text(strings.actionCancel)
             }
         },
         shape = RoundedCornerShape(24.dp)

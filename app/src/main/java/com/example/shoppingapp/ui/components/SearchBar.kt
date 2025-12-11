@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @Composable
 fun SearchBar(
@@ -24,11 +25,12 @@ fun SearchBar(
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("Sipariş ara...") },
+        placeholder = { Text(strings.searchPlaceholder) },
         leadingIcon = {
             Icon(
                 Icons.Default.Search,
@@ -41,7 +43,7 @@ fun SearchBar(
                 IconButton(onClick = onClear) {
                     Icon(
                         Icons.Default.Clear,
-                        contentDescription = "Temizle"
+                        contentDescription = strings.searchClearContentDescription
                     )
                 }
             }

@@ -54,6 +54,9 @@ import com.example.shoppingapp.ui.theme.ExpandExitSpec
 import com.example.shoppingapp.ui.theme.FadeEnterSpec
 import com.example.shoppingapp.ui.theme.FadeExitSpec
 import com.example.shoppingapp.ui.theme.TweenMedium
+import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.strings.priorityLabel
+import com.example.shoppingapp.ui.strings.subCategoryLabel
 
 @Composable
 fun AnimatedOrderCard(
@@ -61,6 +64,7 @@ fun AnimatedOrderCard(
     onMarkReceived: () -> Unit,
     onRemove: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var expanded by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (order.received) 0.98f else 1f,
@@ -144,7 +148,7 @@ fun AnimatedOrderCard(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = order.subCategory.label,
+                                    text = strings.subCategoryLabel(order.subCategory),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -156,7 +160,7 @@ fun AnimatedOrderCard(
                             )
 
                             Text(
-                                text = order.priority.label,
+                                text = strings.priorityLabel(order.priority),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = priorityColor
                             )
@@ -220,7 +224,7 @@ fun AnimatedOrderCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Alındı")
+                            Text(strings.actionMarkReceived)
                         }
                         Spacer(Modifier.width(8.dp))
                     }
@@ -237,7 +241,7 @@ fun AnimatedOrderCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Sil")
+                        Text(strings.actionDelete)
                     }
                 }
             }
@@ -247,6 +251,7 @@ fun AnimatedOrderCard(
 
 @Composable
 fun StatusBadge(received: Boolean) {
+    val strings = LocalAppStrings.current
     val backgroundColor = if (received)
         MaterialTheme.colorScheme.primaryContainer
     else
@@ -273,7 +278,7 @@ fun StatusBadge(received: Boolean) {
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = if (received) "Alındı" else "Bekliyor",
+                text = if (received) strings.statusReceived else strings.statusPending,
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor,
                 fontWeight = FontWeight.Medium

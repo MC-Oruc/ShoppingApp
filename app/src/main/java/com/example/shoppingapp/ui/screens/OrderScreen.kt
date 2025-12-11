@@ -61,6 +61,7 @@ import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.theme.TweenSettings
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +71,7 @@ fun OrderScreen(
     onMainCategoryChange: (Int?) -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val orders = remember {
         mutableStateListOf(
             Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
@@ -162,11 +164,11 @@ fun OrderScreen(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                "Sipariş Takip",
+                                strings.orderScreenTitle,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "${orders.count { !it.received }} bekleyen sipariş",
+                                strings.pendingOrdersLabel(orders.count { !it.received }),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -206,7 +208,7 @@ fun OrderScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Ayarlar",
+                            contentDescription = strings.orderSettingsContentDescription,
                             modifier = Modifier.rotate(settingsRotation)
                         )
                     }
@@ -224,7 +226,7 @@ fun OrderScreen(
                     showAddDialog = true
                 },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Yeni Sipariş") },
+                text = { Text(strings.newOrder) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             )
@@ -271,7 +273,7 @@ fun OrderScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Siparişler (${filteredOrders.size})",
+                        text = strings.orderListLabel(filteredOrders.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -282,7 +284,7 @@ fun OrderScreen(
                             selectedSubCategory = null
                             onMainCategoryChange(null)
                         }) {
-                            Text("Filtreleri Temizle")
+                            Text(strings.clearFilters)
                         }
                     }
                 }

@@ -19,9 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @Composable
 fun EmptyOrdersCard(hasFilters: Boolean = false) {
+    val strings = LocalAppStrings.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -43,15 +45,12 @@ fun EmptyOrdersCard(hasFilters: Boolean = false) {
                 modifier = Modifier.size(48.dp)
             )
             Text(
-                text = if (hasFilters) "Sonuç bulunamadı" else "Henüz sipariş yok",
+                text = strings.emptyTitle(hasFilters),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = if (hasFilters)
-                    "Farklı bir arama terimi veya filtre deneyin."
-                else
-                    "Yeni sipariş eklemek için + butonuna tıklayın.",
+                text = strings.emptyMessage(hasFilters),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -25,12 +25,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.shoppingapp.data.SettingsRepository
+import com.example.shoppingapp.data.settingsDataStore
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.ui.screens.CategoryMenuScreen
 import com.example.shoppingapp.ui.screens.OrderScreen
 import com.example.shoppingapp.ui.screens.SettingsScreen
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
+import com.example.shoppingapp.ui.strings.AppLanguage
+import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.strings.stringsFor
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -38,13 +44,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val settingsRepo = remember { SettingsRepository(applicationContext.settingsDataStore) }
+            val scope = rememberCoroutineScope()
+
             var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
+            var appLanguage by rememberSaveable { mutableStateOf(AppLanguage.TURKISH) }
+
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.themeFlow.collectLatest { saved ->
+                    themeMode = saved
+                }
+            }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.languageFlow.collectLatest { saved ->
+                    appLanguage = saved
+                }
+            }
 
             ShoppingAppTheme(themeMode = themeMode) {
-                MainApp(
-                    themeMode = themeMode,
-                    onThemeChange = { themeMode = it }
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalAppStrings provides stringsFor(appLanguage)
+                ) {
+                    MainApp(
+                        themeMode = themeMode,
+                        onThemeChange = {
+                            themeMode = it
+                            scope.launch { settingsRepo.saveThemeMode(it) }
+                        },
+                        appLanguage = appLanguage,
+                        onLanguageChange = {
+                            appLanguage = it
+                            scope.launch { settingsRepo.saveLanguage(it) }
+                        }
+                    )
+                }
             }
         }
     }
@@ -54,7 +87,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp(
     themeMode: ThemeMode,
-    onThemeChange: (ThemeMode) -> Unit
+    onThemeChange: (ThemeMode) -> Unit,
+    appLanguage: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit
 ) {
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
     val scope = rememberCoroutineScope()
@@ -123,6 +158,8 @@ fun MainApp(
                 2 -> SettingsScreen(
                     themeMode = themeMode,
                     onThemeChange = onThemeChange,
+                    appLanguage = appLanguage,
+                    onLanguageChange = onLanguageChange,
                     onBack = {
                         scope.launch { pagerState.animateScrollToPage(1) }
                     }
