@@ -217,6 +217,9 @@ fun MainApp(
                     onNextOrderIdChange = { nextOrderId = it },
                     onOrdersChange = { persistOrders() },
                     onMainCategoryChange = { persistSelectedCategory(it) },
+                    onNavigateToCategories = {
+                        scope.launch { pagerState.animateScrollToPage(0, animationSpec = pagerAnimationSpec) }
+                    },
                     onNavigateToSettings = {
                         scope.launch { pagerState.animateScrollToPage(2, animationSpec = pagerAnimationSpec) }
                     }

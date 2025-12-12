@@ -1,6 +1,7 @@
 package com.example.shoppingapp.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ fun OrderScreen(
     onNextOrderIdChange: (Int) -> Unit,
     onOrdersChange: (List<Order>) -> Unit,
     onMainCategoryChange: (Int?) -> Unit,
+    onNavigateToCategories: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -248,7 +250,7 @@ fun OrderScreen(
                     Box(
                         modifier = Modifier
                             .padding(start = 12.dp)
-                            .size(48.dp)
+                            .size(40.dp)
                             .clip(androidx.compose.foundation.shape.CircleShape)
                             .background(
                                 Brush.linearGradient(
@@ -257,14 +259,15 @@ fun OrderScreen(
                                         MaterialTheme.colorScheme.secondary
                                     )
                                 )
-                            ),
+                            )
+                            .clickable { onNavigateToCategories() },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShoppingCart,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 },
@@ -448,6 +451,7 @@ fun OrderPreview() {
             onNextOrderIdChange = {},
             onOrdersChange = {},
             onMainCategoryChange = {},
+            onNavigateToCategories = {},
             onNavigateToSettings = {}
         )
     }
@@ -471,6 +475,7 @@ fun OrderPreviewDark() {
             onNextOrderIdChange = {},
             onOrdersChange = {},
             onMainCategoryChange = {},
+            onNavigateToCategories = {},
             onNavigateToSettings = {}
         )
     }
