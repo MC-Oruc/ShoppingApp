@@ -1,7 +1,6 @@
 package com.example.shoppingapp.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -14,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 // Tema Modu Enum
 enum class ThemeMode {
@@ -120,8 +121,18 @@ fun ShoppingAppTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+
+            // Edge-to-edge handling without deprecated statusBarColor
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            view.setBackgroundColor(colorScheme.background.toArgb())
+            ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+                val statusBarInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+                v.setPadding(0, statusBarInsets.top, 0, 0)
+                insets
+            }
+            ViewCompat.requestApplyInsets(view)
         }
     }
 
