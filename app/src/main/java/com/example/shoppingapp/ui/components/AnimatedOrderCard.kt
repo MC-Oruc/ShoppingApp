@@ -84,6 +84,7 @@ fun AnimatedOrderCard(
     val strings = LocalAppStrings.current
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(20.dp)
     LaunchedEffect(selectionMode) {
         if (selectionMode) expanded = false
     }
@@ -109,13 +110,15 @@ fun AnimatedOrderCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scale)
+            // Ensure press indication (ripple/overlay) respects the rounded corners.
+            .clip(cardShape)
             .combinedClickable(
                 onLongClick = onLongPress,
                 onClick = {
                     if (selectionMode) onClick() else expanded = !expanded
                 }
             ),
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = when {
                 selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
