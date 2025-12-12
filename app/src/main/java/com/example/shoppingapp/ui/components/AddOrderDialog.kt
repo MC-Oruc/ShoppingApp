@@ -1,27 +1,38 @@
 package com.example.shoppingapp.ui.components
 
+import android.util.Patterns
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Priority
@@ -43,21 +54,129 @@ fun AddOrderDialog(
     onSubCategoryChange: (SubCategory) -> Unit,
     note: String,
     onNoteChange: (String) -> Unit,
+    budget: String,
+    onBudgetChange: (String) -> Unit,
+    link: String,
+    onLinkChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+
+    OrderUpsertDialog(
+        dialogTitle = strings.addOrderDialogTitle,
+        confirmText = strings.actionAdd,
+        confirmIcon = Icons.Default.Add,
+        title = title,
+        onTitleChange = onTitleChange,
+        priority = priority,
+        onPriorityChange = onPriorityChange,
+        mainCategoryId = mainCategoryId,
+        onMainCategoryChange = onMainCategoryChange,
+        mainCategories = mainCategories,
+        subCategory = subCategory,
+        onSubCategoryChange = onSubCategoryChange,
+        note = note,
+        onNoteChange = onNoteChange,
+        budget = budget,
+        onBudgetChange = onBudgetChange,
+        link = link,
+        onLinkChange = onLinkChange,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
+}
+
+@Composable
+fun EditOrderDialog(
+    title: String,
+    onTitleChange: (String) -> Unit,
+    priority: Priority,
+    onPriorityChange: (Priority) -> Unit,
+    mainCategoryId: Int?,
+    onMainCategoryChange: (Int?) -> Unit,
+    mainCategories: List<MainCategory>,
+    subCategory: SubCategory,
+    onSubCategoryChange: (SubCategory) -> Unit,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    budget: String,
+    onBudgetChange: (String) -> Unit,
+    link: String,
+    onLinkChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+
+    OrderUpsertDialog(
+        dialogTitle = strings.editOrderDialogTitle,
+        confirmText = strings.actionSave,
+        confirmIcon = Icons.Default.Save,
+        title = title,
+        onTitleChange = onTitleChange,
+        priority = priority,
+        onPriorityChange = onPriorityChange,
+        mainCategoryId = mainCategoryId,
+        onMainCategoryChange = onMainCategoryChange,
+        mainCategories = mainCategories,
+        subCategory = subCategory,
+        onSubCategoryChange = onSubCategoryChange,
+        note = note,
+        onNoteChange = onNoteChange,
+        budget = budget,
+        onBudgetChange = onBudgetChange,
+        link = link,
+        onLinkChange = onLinkChange,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
+    )
+}
+
+@Composable
+private fun OrderUpsertDialog(
+    dialogTitle: String,
+    confirmText: String,
+    confirmIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    onTitleChange: (String) -> Unit,
+    priority: Priority,
+    onPriorityChange: (Priority) -> Unit,
+    mainCategoryId: Int?,
+    onMainCategoryChange: (Int?) -> Unit,
+    mainCategories: List<MainCategory>,
+    subCategory: SubCategory,
+    onSubCategoryChange: (SubCategory) -> Unit,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    budget: String,
+    onBudgetChange: (String) -> Unit,
+    link: String,
+    onLinkChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+
+    val normalizedBudget = budget.trim().replace(',', '.')
+    val parsedBudget = normalizedBudget.toDoubleOrNull()
+    val isBudgetError = budget.isNotBlank() && parsedBudget == null
+
+    val trimmedLink = link.trim()
+    val isLinkError = trimmedLink.isNotEmpty() && !Patterns.WEB_URL.matcher(trimmedLink).matches()
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                strings.addOrderDialogTitle,
+                dialogTitle,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 OutlinedTextField(
                     value = title,
@@ -66,7 +185,11 @@ fun AddOrderDialog(
                     placeholder = { Text(strings.orderNamePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next
+                    )
                 )
 
                 Text(
@@ -145,6 +268,63 @@ fun AddOrderDialog(
                     }
                 }
 
+                Text(
+                    text = strings.optionalDetailsLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = budget,
+                        onValueChange = onBudgetChange,
+                        label = { Text(strings.budgetLabel) },
+                        placeholder = { Text(strings.budgetPlaceholder) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        isError = isBudgetError,
+                        supportingText = {
+                            if (isBudgetError) Text(strings.budgetInvalid)
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Default.AttachMoney, contentDescription = null)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Decimal,
+                            imeAction = ImeAction.Next
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = link,
+                        onValueChange = onLinkChange,
+                        label = { Text(strings.linkLabel) },
+                        placeholder = { Text(strings.linkPlaceholder) },
+                        modifier = Modifier.weight(1.3f),
+                        singleLine = true,
+                        isError = isLinkError,
+                        supportingText = {
+                            if (isLinkError) Text(strings.linkInvalid)
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Default.Link, contentDescription = null)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Next
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    )
+                }
+
                 OutlinedTextField(
                     value = note,
                     onValueChange = onNoteChange,
@@ -153,18 +333,22 @@ fun AddOrderDialog(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 3,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Done
+                    )
                 )
             }
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                enabled = title.isNotBlank()
+                enabled = title.isNotBlank() && !isBudgetError && !isLinkError
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
+                Icon(confirmIcon, contentDescription = null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(strings.actionAdd)
+                Text(confirmText)
             }
         },
         dismissButton = {

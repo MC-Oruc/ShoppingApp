@@ -104,17 +104,24 @@ class AppStateRepository(
     private fun ordersToJson(orders: List<Order>): String {
         val array = JSONArray()
         orders.forEach { order ->
-            array.put(
-                JSONObject()
-                    .put("id", order.id)
-                    .put("title", order.title)
-                    .put("received", order.received)
-                    .put("priority", order.priority.name)
-                    .put("mainCategoryId", order.mainCategoryId)
-                    .put("subCategory", order.subCategory.name)
-                    .put("note", order.note)
-                    .put("createdAt", order.createdAt)
-            )
+            val obj = JSONObject()
+                .put("id", order.id)
+                .put("title", order.title)
+                .put("received", order.received)
+                .put("priority", order.priority.name)
+                .put("mainCategoryId", order.mainCategoryId)
+                .put("subCategory", order.subCategory.name)
+                .put("note", order.note)
+                .put("link", order.link)
+                .put("createdAt", order.createdAt)
+
+            if (order.budget == null) {
+                obj.put("budget", JSONObject.NULL)
+            } else {
+                obj.put("budget", order.budget)
+            }
+
+            array.put(obj)
         }
         return array.toString()
     }
@@ -124,6 +131,10 @@ class AppStateRepository(
         val result = mutableListOf<Order>()
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
+
+            val link = obj.optString("link", "")
+            val budget = if (obj.has("budget") && !obj.isNull("budget")) obj.optDouble("budget") else null
+
             result.add(
                 Order(
                     id = obj.optInt("id"),
@@ -135,6 +146,8 @@ class AppStateRepository(
                     subCategory = runCatching { SubCategory.valueOf(obj.optString("subCategory")) }
                         .getOrDefault(SubCategory.OTHER),
                     note = obj.optString("note"),
+                    link = link,
+                    budget = budget,
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis())
                 )
             )

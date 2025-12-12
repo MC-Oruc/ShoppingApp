@@ -57,6 +57,7 @@ import com.example.shoppingapp.ui.components.AddOrderDialog
 import com.example.shoppingapp.ui.components.AnimatedOrderCard
 import com.example.shoppingapp.ui.components.CategoryFilterChips
 import com.example.shoppingapp.ui.components.EmptyOrdersCard
+import com.example.shoppingapp.ui.components.EditOrderDialog
 import com.example.shoppingapp.ui.components.OrderSummaryCard
 import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
@@ -82,11 +83,22 @@ fun OrderScreen(
     var newOrderMainCategoryId by rememberSaveable { mutableStateOf(selectedMainCategoryId) }
     var newOrderSubCategory by rememberSaveable { mutableStateOf(SubCategory.OTHER) }
     var newOrderNote by rememberSaveable { mutableStateOf("") }
+    var newOrderBudget by rememberSaveable { mutableStateOf("") }
+    var newOrderLink by rememberSaveable { mutableStateOf("") }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FilterOption.ALL) }
     var selectedSubCategory by rememberSaveable { mutableStateOf<SubCategory?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+
+    var editingOrderId by rememberSaveable { mutableIntStateOf(-1) }
+    var editOrderTitle by rememberSaveable { mutableStateOf("") }
+    var editOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
+    var editOrderMainCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var editOrderSubCategory by rememberSaveable { mutableStateOf(SubCategory.OTHER) }
+    var editOrderNote by rememberSaveable { mutableStateOf("") }
+    var editOrderBudget by rememberSaveable { mutableStateOf("") }
+    var editOrderLink by rememberSaveable { mutableStateOf("") }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
@@ -102,7 +114,8 @@ fun OrderScreen(
         derivedStateOf {
             orders.filter { order ->
                 val matchesSearch = order.title.contains(searchQuery, ignoreCase = true) ||
-                        order.note.contains(searchQuery, ignoreCase = true)
+                        order.note.contains(searchQuery, ignoreCase = true) ||
+                        order.link.contains(searchQuery, ignoreCase = true)
                 val matchesFilter = when (selectedFilter) {
                     FilterOption.ALL -> true
                     FilterOption.PENDING -> !order.received
@@ -129,6 +142,15 @@ fun OrderScreen(
         val title = newOrderTitle.trim()
         if (title.isEmpty()) return
         val newId = nextOrderId
+
+        val budgetValue = newOrderBudget
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?.replace(',', '.')
+            ?.toDoubleOrNull()
+
+        val linkValue = newOrderLink.trim()
+
         orders.add(0, Order(
             id = newId,
             title = title,
@@ -136,16 +158,77 @@ fun OrderScreen(
             priority = newOrderPriority,
             mainCategoryId = newOrderMainCategoryId,
             subCategory = newOrderSubCategory,
-            note = newOrderNote.trim()
+            note = newOrderNote.trim(),
+            budget = budgetValue,
+            link = linkValue
         ))
         onNextOrderIdChange(newId + 1)
         onOrdersChange(orders)
         newOrderTitle = ""
         newOrderNote = ""
+        newOrderBudget = ""
+        newOrderLink = ""
         newOrderPriority = Priority.MEDIUM
         newOrderSubCategory = SubCategory.OTHER
         newOrderMainCategoryId = selectedMainCategoryId
         showAddDialog = false
+    }
+
+    fun openEdit(order: Order) {
+        editingOrderId = order.id
+        editOrderTitle = order.title
+        editOrderPriority = order.priority
+        editOrderMainCategoryId = order.mainCategoryId
+        editOrderSubCategory = order.subCategory
+        editOrderNote = order.note
+        editOrderBudget = order.budget?.toString() ?: ""
+        editOrderLink = order.link
+    }
+
+    fun saveEdit() {
+        val id = editingOrderId
+        if (id == -1) return
+
+        val title = editOrderTitle.trim()
+        if (title.isEmpty()) return
+
+        val budgetValue = editOrderBudget
+            .trim()
+            .takeIf { it.isNotEmpty() }
+            ?.replace(',', '.')
+            ?.toDoubleOrNull()
+
+        val linkValue = editOrderLink.trim()
+
+        val index = orders.indexOfFirst { it.id == id }
+        if (index != -1) {
+            orders[index] = orders[index].copy(
+                title = title,
+                priority = editOrderPriority,
+                mainCategoryId = editOrderMainCategoryId,
+                subCategory = editOrderSubCategory,
+                note = editOrderNote.trim(),
+                budget = budgetValue,
+                link = linkValue
+            )
+            onOrdersChange(orders)
+        }
+
+        editingOrderId = -1
+    }
+
+    fun rebuy(order: Order) {
+        val newId = nextOrderId
+        orders.add(
+            0,
+            order.copy(
+                id = newId,
+                received = false,
+                createdAt = System.currentTimeMillis()
+            )
+        )
+        onNextOrderIdChange(newId + 1)
+        onOrdersChange(orders)
     }
 
     Scaffold(
@@ -303,6 +386,8 @@ fun OrderScreen(
                                 onOrdersChange(orders)
                             }
                         },
+                        onEdit = { openEdit(order) },
+                        onRebuy = { rebuy(order) },
                         onRemove = {
                             orders.remove(order)
                             onOrdersChange(orders)
@@ -328,8 +413,34 @@ fun OrderScreen(
             onSubCategoryChange = { newOrderSubCategory = it },
             note = newOrderNote,
             onNoteChange = { newOrderNote = it },
+            budget = newOrderBudget,
+            onBudgetChange = { newOrderBudget = it },
+            link = newOrderLink,
+            onLinkChange = { newOrderLink = it },
             onDismiss = { showAddDialog = false },
             onConfirm = ::addOrder
+        )
+    }
+
+    if (editingOrderId != -1) {
+        EditOrderDialog(
+            title = editOrderTitle,
+            onTitleChange = { editOrderTitle = it },
+            priority = editOrderPriority,
+            onPriorityChange = { editOrderPriority = it },
+            mainCategoryId = editOrderMainCategoryId,
+            onMainCategoryChange = { editOrderMainCategoryId = it },
+            mainCategories = mainCategories,
+            subCategory = editOrderSubCategory,
+            onSubCategoryChange = { editOrderSubCategory = it },
+            note = editOrderNote,
+            onNoteChange = { editOrderNote = it },
+            budget = editOrderBudget,
+            onBudgetChange = { editOrderBudget = it },
+            link = editOrderLink,
+            onLinkChange = { editOrderLink = it },
+            onDismiss = { editingOrderId = -1 },
+            onConfirm = ::saveEdit
         )
     }
 }

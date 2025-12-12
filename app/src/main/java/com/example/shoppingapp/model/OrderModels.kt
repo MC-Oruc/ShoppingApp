@@ -52,5 +52,7 @@ data class Order(
     val mainCategoryId: Int? = null,
     val subCategory: SubCategory = SubCategory.OTHER,
     val note: String = "",
+    val link: String = "",
+    val budget: Double? = null,
     val createdAt: Long = System.currentTimeMillis()
 )

@@ -1,5 +1,7 @@
 package com.example.shoppingapp.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,9 +22,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -43,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,14 +63,18 @@ import com.example.shoppingapp.ui.theme.TweenMedium
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.priorityLabel
 import com.example.shoppingapp.ui.strings.subCategoryLabel
+import java.text.NumberFormat
 
 @Composable
 fun AnimatedOrderCard(
     order: Order,
     onMarkReceived: () -> Unit,
+    onEdit: () -> Unit,
+    onRebuy: () -> Unit,
     onRemove: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (order.received) 0.98f else 1f,
@@ -201,6 +211,85 @@ fun AnimatedOrderCard(
                 }
             }
 
+            val hasDetails = order.budget != null || order.link.isNotBlank()
+            AnimatedVisibility(
+                visible = expanded && hasDetails,
+                enter = fadeIn(animationSpec = FadeEnterSpec) + expandVertically(animationSpec = ExpandEnterSpec),
+                exit = fadeOut(animationSpec = FadeExitSpec) + shrinkVertically(animationSpec = ExpandExitSpec)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (order.budget != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AttachMoney,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${strings.budgetLabel}: ${NumberFormat.getCurrencyInstance().format(order.budget)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        if (order.link.isNotBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Link,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${strings.linkLabel}: ${order.link}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            val uri = Uri.parse(order.link)
+                                            val intent = Intent(Intent.ACTION_VIEW, uri)
+                                            context.startActivity(intent)
+                                        }
+                                    },
+                                    contentPadding = ButtonDefaults.ContentPadding
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = expanded,
                 enter = fadeIn(animationSpec = FadeEnterSpec) + expandVertically(animationSpec = ExpandEnterSpec),
@@ -211,7 +300,58 @@ fun AnimatedOrderCard(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (order.received) {
+                        FilledTonalButton(
+                            onClick = onRebuy,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.actionRebuy)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+
                     if (!order.received) {
+                        // Show Delete first, then Edit, then MarkReceived when expanded
+                        OutlinedButton(
+                            onClick = onRemove,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.actionDelete)
+                        }
+                        Spacer(Modifier.width(8.dp))
+
+                        OutlinedButton(
+                            onClick = onEdit,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.actionEdit)
+                        }
+                        Spacer(Modifier.width(8.dp))
+
                         FilledTonalButton(
                             onClick = onMarkReceived,
                             colors = ButtonDefaults.filledTonalButtonColors(
@@ -227,21 +367,38 @@ fun AnimatedOrderCard(
                             Text(strings.actionMarkReceived)
                         }
                         Spacer(Modifier.width(8.dp))
-                    }
-
-                    OutlinedButton(
-                        onClick = onRemove,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    } else {
+                        // For received orders, keep Edit and Delete after Rebuy
+                        OutlinedButton(
+                            onClick = onEdit,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.actionEdit)
+                        }
                         Spacer(Modifier.width(8.dp))
-                        Text(strings.actionDelete)
+
+                        OutlinedButton(
+                            onClick = onRemove,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(strings.actionDelete)
+                        }
                     }
                 }
             }
