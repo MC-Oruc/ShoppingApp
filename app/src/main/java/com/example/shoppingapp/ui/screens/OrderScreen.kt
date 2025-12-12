@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +91,9 @@ fun OrderScreen(
     var selectedFilter by rememberSaveable { mutableStateOf(FilterOption.ALL) }
     var selectedSubCategory by rememberSaveable { mutableStateOf<SubCategory?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+
+    var selectionMode by rememberSaveable { mutableStateOf(false) }
+    val selectedOrderIds = remember { mutableStateListOf<Int>() }
 
     var editingOrderId by rememberSaveable { mutableIntStateOf(-1) }
     var editOrderTitle by rememberSaveable { mutableStateOf("") }
@@ -222,82 +227,147 @@ fun OrderScreen(
         onOrdersChange(orders)
     }
 
+    fun exitSelectionMode() {
+        selectionMode = false
+        selectedOrderIds.clear()
+    }
+
+    fun toggleSelection(orderId: Int) {
+        if (selectedOrderIds.contains(orderId)) {
+            selectedOrderIds.remove(orderId)
+        } else {
+            selectedOrderIds.add(orderId)
+        }
+        if (selectedOrderIds.isEmpty()) selectionMode = false
+    }
+
+    fun startSelectionWith(orderId: Int) {
+        if (!selectionMode) {
+            selectionMode = true
+            selectedOrderIds.clear()
+            selectedOrderIds.add(orderId)
+        } else {
+            toggleSelection(orderId)
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                strings.orderScreenTitle,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                strings.pendingOrdersLabel(orders.count { !it.received }),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (selectionMode) {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = strings.selectedCountLabel(selectedOrderIds.size),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = ::exitSelectionMode) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = strings.multiSelectCloseContentDescription
                             )
                         }
-                    }
-                },
-                navigationIcon = {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 12.dp)
-                            .size(40.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.secondary
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                if (selectedOrderIds.isNotEmpty()) {
+                                    val ids = selectedOrderIds.toSet()
+                                    orders.removeAll { it.id in ids }
+                                    onOrdersChange(orders)
+                                    exitSelectionMode()
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = strings.multiSelectDeleteContentDescription
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            } else {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 32.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    strings.orderScreenTitle,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    strings.pendingOrdersLabel(orders.count { !it.received }),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 12.dp)
+                                .size(40.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        colors = listOf(
+                                            MaterialTheme.colorScheme.primary,
+                                            MaterialTheme.colorScheme.secondary
+                                        )
                                     )
                                 )
+                                .clickable { onNavigateToCategories() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ShoppingCart,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
                             )
-                            .clickable { onNavigateToCategories() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = onNavigateToSettings
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = strings.orderSettingsContentDescription
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = onNavigateToSettings
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = strings.orderSettingsContentDescription
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+            }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    newOrderMainCategoryId = selectedMainCategoryId
-                    newOrderSubCategory = SubCategory.OTHER
-                    showAddDialog = true
-                },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(strings.newOrder) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
+            if (!selectionMode) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        newOrderMainCategoryId = selectedMainCategoryId
+                        newOrderSubCategory = SubCategory.OTHER
+                        showAddDialog = true
+                    },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(strings.newOrder) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            }
         }
     ) { innerPadding ->
         LazyColumn(
@@ -379,7 +449,11 @@ fun OrderScreen(
                         onRemove = {
                             orders.remove(order)
                             onOrdersChange(orders)
-                        }
+                        },
+                        selectionMode = selectionMode,
+                        selected = selectedOrderIds.contains(order.id),
+                        onClick = { toggleSelection(order.id) },
+                        onLongPress = { startSelectionWith(order.id) }
                     )
                 }
             }

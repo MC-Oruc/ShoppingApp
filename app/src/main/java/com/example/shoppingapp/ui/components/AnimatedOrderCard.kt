@@ -8,8 +8,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,17 +68,25 @@ import com.example.shoppingapp.ui.strings.priorityLabel
 import com.example.shoppingapp.ui.strings.subCategoryLabel
 import java.text.NumberFormat
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AnimatedOrderCard(
     order: Order,
     onMarkReceived: () -> Unit,
     onEdit: () -> Unit,
     onRebuy: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onClick: () -> Unit = {},
+    onLongPress: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(selectionMode) {
+        if (selectionMode) expanded = false
+    }
     val scale by animateFloatAsState(
         targetValue = if (order.received) 0.98f else 1f,
         animationSpec = TweenMedium,
@@ -98,13 +109,21 @@ fun AnimatedOrderCard(
         modifier = Modifier
             .fillMaxWidth()
             .scale(scale)
-            .clickable { expanded = !expanded },
+            .combinedClickable(
+                onLongClick = onLongPress,
+                onClick = {
+                    if (selectionMode) onClick() else expanded = !expanded
+                }
+            ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (order.received)
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.surface
+            containerColor = when {
+                selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                order.received -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                else -> MaterialTheme.colorScheme.surface
+            }
         ),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (order.received) 0.dp else 2.dp
         )
