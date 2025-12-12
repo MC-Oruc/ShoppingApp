@@ -160,6 +160,11 @@ fun MainApp(
         scope.launch { appStateRepository.saveSelectedMainCategory(id) }
     }
 
+    val pagerAnimationSpec = spring<Float>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessLow
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -171,10 +176,7 @@ fun MainApp(
                 state = pagerState,
                 pagerSnapDistance = PagerSnapDistance.atMost(1),
                 snapPositionalThreshold = 0.35f,
-                snapAnimationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMedium
-                )
+                snapAnimationSpec = pagerAnimationSpec
             ),
             modifier = Modifier.fillMaxSize()
         ) { page ->
@@ -184,7 +186,7 @@ fun MainApp(
                     selectedMainCategoryId = selectedMainCategoryId,
                     onCategorySelected = { categoryId ->
                         persistSelectedCategory(categoryId)
-                        scope.launch { pagerState.animateScrollToPage(1) }
+                        scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
                     },
                     onAddCategory = { name ->
                         if (name.isNotBlank()) {
@@ -216,7 +218,7 @@ fun MainApp(
                     onOrdersChange = { persistOrders() },
                     onMainCategoryChange = { persistSelectedCategory(it) },
                     onNavigateToSettings = {
-                        scope.launch { pagerState.animateScrollToPage(2) }
+                        scope.launch { pagerState.animateScrollToPage(2, animationSpec = pagerAnimationSpec) }
                     }
                 )
                 2 -> SettingsScreen(
@@ -225,7 +227,7 @@ fun MainApp(
                     appLanguage = appLanguage,
                     onLanguageChange = onLanguageChange,
                     onBack = {
-                        scope.launch { pagerState.animateScrollToPage(1) }
+                        scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
                     }
                 )
             }

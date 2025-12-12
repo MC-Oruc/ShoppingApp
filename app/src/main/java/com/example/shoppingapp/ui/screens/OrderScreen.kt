@@ -1,6 +1,5 @@
 package com.example.shoppingapp.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +60,6 @@ import com.example.shoppingapp.ui.components.OrderSummaryCard
 import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
-import com.example.shoppingapp.ui.theme.TweenSettings
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,14 +98,6 @@ fun OrderScreen(
     var editOrderLink by rememberSaveable { mutableStateOf("") }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-
-    var settingsClicked by remember { mutableStateOf(false) }
-    val settingsRotation by animateFloatAsState(
-        targetValue = if (settingsClicked) 180f else 0f,
-        animationSpec = TweenSettings,
-        finishedListener = { settingsClicked = false },
-        label = "settingsRotation"
-    )
 
     val filteredOrders by remember(orders, searchQuery, selectedFilter, selectedMainCategoryId, selectedSubCategory) {
         derivedStateOf {
@@ -281,15 +270,11 @@ fun OrderScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
-                            settingsClicked = true
-                            onNavigateToSettings()
-                        }
+                        onClick = onNavigateToSettings
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = strings.orderSettingsContentDescription,
-                            modifier = Modifier.rotate(settingsRotation)
+                            contentDescription = strings.orderSettingsContentDescription
                         )
                     }
                 },
