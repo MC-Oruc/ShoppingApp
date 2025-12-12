@@ -162,7 +162,7 @@ fun MainApp(
 
     val pagerAnimationSpec = spring<Float>(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessLow
+        stiffness = Spring.StiffnessVeryLow
     )
 
     Box(
