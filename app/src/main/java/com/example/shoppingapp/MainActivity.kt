@@ -224,7 +224,8 @@ fun MainApp(
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 pagerSnapDistance = PagerSnapDistance.atMost(1),
-                snapPositionalThreshold = 0.35f,
+                // Higher threshold => user must drag further to switch pages.
+                snapPositionalThreshold = 0.55f,
                 snapAnimationSpec = pagerAnimationSpec
             ),
             modifier = Modifier.fillMaxSize()
