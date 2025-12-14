@@ -256,187 +256,6 @@ fun SettingsScreen(
             item {
                 Spacer(Modifier.height(4.dp))
                 SettingsSectionHeader(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    title = strings.summaryCardDensityTitle
-                )
-            }
-
-            item {
-                SettingsCard {
-                    Column {
-                        ThemeModeItem(
-                            title = strings.summaryCardDensityComfortableTitle,
-                            subtitle = strings.summaryCardDensityComfortableSubtitle,
-                            icon = Icons.AutoMirrored.Filled.List,
-                            selected = summaryCardDensity == SummaryCardDensity.COMFORTABLE,
-                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMFORTABLE) }
-                        )
-                        SettingsItemDivider()
-                        ThemeModeItem(
-                            title = strings.summaryCardDensityCompactTitle,
-                            subtitle = strings.summaryCardDensityCompactSubtitle,
-                            icon = Icons.AutoMirrored.Filled.List,
-                            selected = summaryCardDensity == SummaryCardDensity.COMPACT,
-                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMPACT) }
-                        )
-                    }
-                }
-            }
-
-            item {
-                Spacer(Modifier.height(4.dp))
-                SettingsSectionHeader(
-                    icon = Icons.Default.Settings,
-                    title = strings.scaleTitle
-                )
-            }
-
-            item {
-                SettingsCard {
-                    val uiRange = 0.85f..1.25f
-                    val textRange = 0.85f..1.35f
-                    // NOTE: Updating app-wide density on every slider tick can make the slider feel
-                    // "sticky" because it forces expensive layout recalculations (and may also
-                    // trigger DataStore writes upstream). To keep the interaction smooth, we keep
-                    // local "draft" values while dragging and only commit on release.
-                    val persistedUiValue = uiScaleFactor.coerceIn(uiRange.start, uiRange.endInclusive)
-                    val persistedTextValue = textScaleFactor.coerceIn(textRange.start, textRange.endInclusive)
-
-                    var uiDraft by rememberSaveable { mutableStateOf(persistedUiValue) }
-                    var textDraft by rememberSaveable { mutableStateOf(persistedTextValue) }
-                    var isUiDragging by remember { mutableStateOf(false) }
-                    var isTextDragging by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(persistedUiValue, scaleFollowSystem) {
-                        if (!isUiDragging) uiDraft = persistedUiValue
-                    }
-                    LaunchedEffect(persistedTextValue, scaleFollowSystem) {
-                        if (!isTextDragging) textDraft = persistedTextValue
-                    }
-
-                    val uiValue = uiDraft.coerceIn(uiRange.start, uiRange.endInclusive)
-                    val textValue = textDraft.coerceIn(textRange.start, textRange.endInclusive)
-                    val uiPercent = (uiValue * 100).toInt()
-                    val textPercent = (textValue * 100).toInt()
-
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = strings.scaleFollowSystemTitle,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = strings.scaleFollowSystemSubtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked = scaleFollowSystem,
-                                onCheckedChange = onScaleFollowSystemChange
-                            )
-                        }
-
-                        HorizontalDivider()
-
-                        Text(
-                            text = strings.scaleUiLabel(uiPercent),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Slider(
-                            value = uiValue,
-                            onValueChange = {
-                                isUiDragging = true
-                                uiDraft = it
-                            },
-                            onValueChangeFinished = {
-                                isUiDragging = false
-                                onUiScaleFactorChange(uiValue)
-                            },
-                            valueRange = uiRange,
-                            enabled = !scaleFollowSystem,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        )
-
-                        Text(
-                            text = strings.scaleTextLabel(textPercent),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Slider(
-                            value = textValue,
-                            onValueChange = {
-                                isTextDragging = true
-                                textDraft = it
-                            },
-                            onValueChangeFinished = {
-                                isTextDragging = false
-                                onTextScaleFactorChange(textValue)
-                            },
-                            valueRange = textRange,
-                            enabled = !scaleFollowSystem,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        )
-
-                        if (scaleFollowSystem) {
-                            Text(
-                                text = strings.scaleSlidersDisabledHint,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                Spacer(Modifier.height(4.dp))
-                SettingsSectionHeader(
-                    icon = Icons.Default.Translate,
-                    title = strings.languageTitle
-                )
-            }
-
-            item {
-                SettingsCard {
-                    Column {
-                        ThemeModeItem(
-                            title = strings.languageTurkish,
-                            subtitle = strings.languageTurkishSubtitle,
-                            icon = Icons.Default.Language,
-                            selected = appLanguage == AppLanguage.TURKISH,
-                            onClick = { onLanguageChange(AppLanguage.TURKISH) }
-                        )
-                        SettingsItemDivider()
-                        ThemeModeItem(
-                            title = strings.languageEnglish,
-                            subtitle = strings.languageEnglishSubtitle,
-                            icon = Icons.Default.Language,
-                            selected = appLanguage == AppLanguage.ENGLISH,
-                            onClick = { onLanguageChange(AppLanguage.ENGLISH) }
-                        )
-                    }
-                }
-            }
-
-            item {
-                Spacer(Modifier.height(4.dp))
-                SettingsSectionHeader(
                     icon = Icons.Default.Edit,
                     title = strings.subCategoryManageTitle
                 )
@@ -618,6 +437,187 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(4.dp))
+                SettingsSectionHeader(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = strings.summaryCardDensityTitle
+                )
+            }
+
+            item {
+                SettingsCard {
+                    Column {
+                        ThemeModeItem(
+                            title = strings.summaryCardDensityComfortableTitle,
+                            subtitle = strings.summaryCardDensityComfortableSubtitle,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = summaryCardDensity == SummaryCardDensity.COMFORTABLE,
+                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMFORTABLE) }
+                        )
+                        SettingsItemDivider()
+                        ThemeModeItem(
+                            title = strings.summaryCardDensityCompactTitle,
+                            subtitle = strings.summaryCardDensityCompactSubtitle,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = summaryCardDensity == SummaryCardDensity.COMPACT,
+                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMPACT) }
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(4.dp))
+                SettingsSectionHeader(
+                    icon = Icons.Default.Settings,
+                    title = strings.scaleTitle
+                )
+            }
+
+            item {
+                SettingsCard {
+                    val uiRange = 0.85f..1.25f
+                    val textRange = 0.85f..1.35f
+                    // NOTE: Updating app-wide density on every slider tick can make the slider feel
+                    // "sticky" because it forces expensive layout recalculations (and may also
+                    // trigger DataStore writes upstream). To keep the interaction smooth, we keep
+                    // local "draft" values while dragging and only commit on release.
+                    val persistedUiValue = uiScaleFactor.coerceIn(uiRange.start, uiRange.endInclusive)
+                    val persistedTextValue = textScaleFactor.coerceIn(textRange.start, textRange.endInclusive)
+
+                    var uiDraft by rememberSaveable { mutableStateOf(persistedUiValue) }
+                    var textDraft by rememberSaveable { mutableStateOf(persistedTextValue) }
+                    var isUiDragging by remember { mutableStateOf(false) }
+                    var isTextDragging by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(persistedUiValue, scaleFollowSystem) {
+                        if (!isUiDragging) uiDraft = persistedUiValue
+                    }
+                    LaunchedEffect(persistedTextValue, scaleFollowSystem) {
+                        if (!isTextDragging) textDraft = persistedTextValue
+                    }
+
+                    val uiValue = uiDraft.coerceIn(uiRange.start, uiRange.endInclusive)
+                    val textValue = textDraft.coerceIn(textRange.start, textRange.endInclusive)
+                    val uiPercent = (uiValue * 100).toInt()
+                    val textPercent = (textValue * 100).toInt()
+
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = strings.scaleFollowSystemTitle,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = strings.scaleFollowSystemSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = scaleFollowSystem,
+                                onCheckedChange = onScaleFollowSystemChange
+                            )
+                        }
+
+                        HorizontalDivider()
+
+                        Text(
+                            text = strings.scaleUiLabel(uiPercent),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = uiValue,
+                            onValueChange = {
+                                isUiDragging = true
+                                uiDraft = it
+                            },
+                            onValueChangeFinished = {
+                                isUiDragging = false
+                                onUiScaleFactorChange(uiValue)
+                            },
+                            valueRange = uiRange,
+                            enabled = !scaleFollowSystem,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        )
+
+                        Text(
+                            text = strings.scaleTextLabel(textPercent),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Slider(
+                            value = textValue,
+                            onValueChange = {
+                                isTextDragging = true
+                                textDraft = it
+                            },
+                            onValueChangeFinished = {
+                                isTextDragging = false
+                                onTextScaleFactorChange(textValue)
+                            },
+                            valueRange = textRange,
+                            enabled = !scaleFollowSystem,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        )
+
+                        if (scaleFollowSystem) {
+                            Text(
+                                text = strings.scaleSlidersDisabledHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(4.dp))
+                SettingsSectionHeader(
+                    icon = Icons.Default.Translate,
+                    title = strings.languageTitle
+                )
+            }
+
+            item {
+                SettingsCard {
+                    Column {
+                        ThemeModeItem(
+                            title = strings.languageTurkish,
+                            subtitle = strings.languageTurkishSubtitle,
+                            icon = Icons.Default.Language,
+                            selected = appLanguage == AppLanguage.TURKISH,
+                            onClick = { onLanguageChange(AppLanguage.TURKISH) }
+                        )
+                        SettingsItemDivider()
+                        ThemeModeItem(
+                            title = strings.languageEnglish,
+                            subtitle = strings.languageEnglishSubtitle,
+                            icon = Icons.Default.Language,
+                            selected = appLanguage == AppLanguage.ENGLISH,
+                            onClick = { onLanguageChange(AppLanguage.ENGLISH) }
+                        )
                     }
                 }
             }
