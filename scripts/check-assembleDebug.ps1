@@ -19,6 +19,42 @@ if (Test-Path "$root\gradlew.bat") {
 # Set the build variant to assemble/install. Example: FastRelease (custom buildType defined in module)
 $variant = "FastRelease"
 
+$packageName = $null
+
+function Resolve-LauncherComponent {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$PackageName
+    )
+
+    # Best-effort: ask Package Manager to resolve the LAUNCHER activity.
+    # Works on most modern Android versions. Output formats vary, so keep parsing flexible.
+    try {
+        $out = & adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $PackageName 2>$null
+        if (-not $out) { return $null }
+
+        $lines = @()
+        if ($out -is [array]) { $lines = $out } else { $lines = ($out -split "`r?`n") }
+
+        foreach ($line in $lines) {
+            $t = ($line | Out-String).Trim()
+            if (-not $t) { continue }
+
+            # Typical: com.example/.MainActivity  OR  com.example/com.example.MainActivity
+            $m = [regex]::Match($t, '^(?<cmp>[A-Za-z0-9_\.]+\/[A-Za-z0-9_\.$\/]+)$')
+            if ($m.Success) { return $m.Groups['cmp'].Value }
+
+            # Sometimes component appears within extra text; pull first token that looks like a component.
+            $m2 = [regex]::Match($t, '(?<cmp>[A-Za-z0-9_\.]+\/[A-Za-z0-9_\.$\/]+)')
+            if ($m2.Success) { return $m2.Groups['cmp'].Value }
+        }
+    } catch {
+        return $null
+    }
+
+    return $null
+}
+
 # --- STEP 1: ALWAYS BUILD ---
 Write-Host "Starting build (assemble$variant)..." -ForegroundColor Cyan
 
@@ -33,8 +69,6 @@ if ($buildExitCode -ne 0) {
 }
 
 Write-Host "Build successful!" -ForegroundColor Green
-
-$adbDevices = & adb devices
 
 # --- STEP 2: DEVICE CHECK AND INSTALL ---
 Write-Host "Checking for connected devices..." -ForegroundColor Cyan
@@ -61,12 +95,13 @@ if ($adbDevices -match "\tdevice") {
         }
 
         if (-not $packageName) {
-            # Fallback: try package name in the manifest
+            # Fallback: try package name in the manifest (note: many modern projects omit this attribute)
             $manifest = Join-Path $root "app\src\main\AndroidManifest.xml"
             if (Test-Path $manifest) {
-                $m2 = Select-String -Path $manifest -Pattern 'package\s*=\s*"(?<id>[^"]+)"' -SimpleMatch
-                if ($m2) {
-                    $packageName = ($m2.Matches[0].Groups['id'].Value)
+                $manifestContent = Get-Content $manifest -Raw
+                $m2 = [regex]::Match($manifestContent, 'package\s*=\s*"(?<id>[^"]+)"')
+                if ($m2.Success) {
+                    $packageName = $m2.Groups['id'].Value
                 }
             }
         }
@@ -74,8 +109,17 @@ if ($adbDevices -match "\tdevice") {
         if ($packageName) {
             Write-Host "App package:" $packageName -ForegroundColor Cyan
             Write-Host "Launching..." -ForegroundColor Cyan
-            # Use monkey to send launcher intent which works even if launcher activity name is unknown
-            & adb shell monkey -p $packageName -c android.intent.category.LAUNCHER 1 | Out-Null
+
+            # Prefer am start (no Monkey side effects like toggling rotation lock).
+            $component = Resolve-LauncherComponent -PackageName $packageName
+            if ($component) {
+                Write-Host "Resolved launcher:" $component -ForegroundColor DarkCyan
+                & adb shell am start -n $component | Out-Null
+            } else {
+                # Fallback: implicit launch intent; ActivityManager resolves the LAUNCHER activity.
+                & adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $packageName | Out-Null
+            }
+
             if ($LASTEXITCODE -eq 0) {
                 Write-Host "App launched." -ForegroundColor Green
             } else {
