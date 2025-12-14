@@ -12,6 +12,10 @@
         {
             "name": "Project Scripts",
             "path": "scripts"
+        },
+        {
+            "name": "Source Assets",
+            "path": "./source_assets"
         }
     ],
     "settings": {
