@@ -103,9 +103,8 @@ import com.example.shoppingapp.ui.components.ThemeModeItem
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
-import com.example.shoppingapp.ui.strings.AppLanguage
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.builtInSubCategoryOptions
+import com.example.shoppingapp.localization.AppLanguage
+import com.example.shoppingapp.localization.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -270,7 +269,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        val builtInOptions = strings.builtInSubCategoryOptions()
+                        val builtInOptions = strings.builtInSubCategoryOptions
 
                         Text(
                             text = strings.categoryTitle, // "Kategoriler" / "Categories" as a small header label
@@ -973,7 +972,7 @@ fun SettingsScreen(
 
     // Edit built-in subcategory color
     editingBuiltInId?.let { editingId ->
-        val builtIn = remember(strings) { strings.builtInSubCategoryOptions().firstOrNull { it.id == editingId } }
+        val builtIn = remember(strings) { strings.builtInSubCategoryOptions.firstOrNull { it.id == editingId } }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { editingBuiltInId = null },
             title = {

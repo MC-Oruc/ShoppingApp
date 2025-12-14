@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.localization.LocalAppStrings
 
 @Composable
 fun EmptyOrdersCard(hasFilters: Boolean = false) {

@@ -38,9 +38,9 @@ import com.example.shoppingapp.ui.screens.SettingsScreen
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
-import com.example.shoppingapp.ui.strings.AppLanguage
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.stringsFor
+import com.example.shoppingapp.localization.AppLanguage
+import com.example.shoppingapp.localization.LocalAppStrings
+import com.example.shoppingapp.localization.stringsFor
 import com.example.shoppingapp.model.BuiltInSubCategoryIds
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Order

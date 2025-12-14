@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
-import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.localization.LocalAppStrings
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 
 @Composable

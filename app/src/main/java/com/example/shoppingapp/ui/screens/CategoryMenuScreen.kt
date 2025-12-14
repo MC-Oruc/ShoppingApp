@@ -68,7 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.ui.components.SearchBar
-import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.localization.LocalAppStrings
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 

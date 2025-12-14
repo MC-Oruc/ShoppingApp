@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
 import com.example.shoppingapp.model.SubCategoryOption
 import com.example.shoppingapp.model.subCategoryIconFor
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.filterLabel
+import com.example.shoppingapp.localization.LocalAppStrings
+import com.example.shoppingapp.localization.filterLabel
 
 @Composable
 fun FilterChips(

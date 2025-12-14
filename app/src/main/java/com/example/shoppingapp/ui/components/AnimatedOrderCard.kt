@@ -68,8 +68,8 @@ import com.example.shoppingapp.ui.theme.ExpandExitSpec
 import com.example.shoppingapp.ui.theme.FadeEnterSpec
 import com.example.shoppingapp.ui.theme.FadeExitSpec
 import com.example.shoppingapp.ui.theme.TweenMedium
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.priorityLabel
+import com.example.shoppingapp.localization.LocalAppStrings
+import com.example.shoppingapp.localization.priorityLabel
 import java.text.NumberFormat
 
 @OptIn(ExperimentalFoundationApi::class)

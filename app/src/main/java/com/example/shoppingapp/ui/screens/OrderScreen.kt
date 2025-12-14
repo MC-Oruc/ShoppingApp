@@ -76,8 +76,7 @@ import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.builtInSubCategoryOptions
+import com.example.shoppingapp.localization.LocalAppStrings
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 
@@ -142,7 +141,7 @@ fun OrderScreen(
     }
 
     val subCategoryOptions = remember(strings, userSubCategories, disabledBuiltInSubCategoryIds, builtInSubCategoryColors) {
-        val builtIns = strings.builtInSubCategoryOptions()
+        val builtIns = strings.builtInSubCategoryOptions
             .filter { it.id !in disabledBuiltInSubCategoryIds }
             .map { opt ->
                 opt.copy(colorArgb = builtInSubCategoryColors[opt.id])

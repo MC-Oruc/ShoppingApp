@@ -39,8 +39,8 @@ import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Priority
 import com.example.shoppingapp.model.SubCategoryOption
 import com.example.shoppingapp.model.subCategoryIconFor
-import com.example.shoppingapp.ui.strings.LocalAppStrings
-import com.example.shoppingapp.ui.strings.priorityLabel
+import com.example.shoppingapp.localization.LocalAppStrings
+import com.example.shoppingapp.localization.priorityLabel
 
 @Composable
 fun AddOrderDialog(
