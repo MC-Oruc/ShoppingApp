@@ -15,21 +15,24 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @Composable
 fun SearchBar(
+    modifier: Modifier = Modifier,
     query: String,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val focusManager = LocalFocusManager.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         placeholder = { Text(strings.searchPlaceholder) },
         leadingIcon = {
             Icon(
@@ -55,6 +58,6 @@ fun SearchBar(
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onClear() })
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
     )
 }

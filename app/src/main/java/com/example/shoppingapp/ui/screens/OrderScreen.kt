@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -32,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,11 +44,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -67,6 +77,8 @@ import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.builtInSubCategoryOptions
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +97,7 @@ fun OrderScreen(
     onNavigateToSettings: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val listState = rememberLazyListState()
     var newOrderTitle by rememberSaveable { mutableStateOf("") }
     var newOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
     var newOrderMainCategoryId by rememberSaveable { mutableStateOf(selectedMainCategoryId) }
@@ -111,6 +124,20 @@ fun OrderScreen(
     var editOrderLink by rememberSaveable { mutableStateOf("") }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    var searchBarBounds by remember { mutableStateOf<Rect?>(null) }
+
+    LaunchedEffect(listState, focusManager) {
+        snapshotFlow { listState.isScrollInProgress }
+            .distinctUntilChanged()
+            .filter { it }
+            .collect { focusManager.clearFocus() }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            focusManager.clearFocus()
+        }
+    }
 
     val subCategoryOptions = remember(strings, userSubCategories, disabledBuiltInSubCategoryIds, builtInSubCategoryColors) {
         val builtIns = strings.builtInSubCategoryOptions()
@@ -276,7 +303,21 @@ fun OrderScreen(
     }
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(searchBarBounds) {
+                // Clear focus whenever the user taps outside the SearchBar (even on clickable cards).
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val down = event.changes.firstOrNull { it.changedToDownIgnoreConsumed() } ?: continue
+                        val bounds = searchBarBounds ?: continue
+                        if (!bounds.contains(down.position)) {
+                            focusManager.clearFocus()
+                        }
+                    }
+                }
+            },
         topBar = {
             if (selectionMode) {
                 CenterAlignedTopAppBar(
@@ -398,6 +439,7 @@ fun OrderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            state = listState,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -414,6 +456,9 @@ fun OrderScreen(
 
             item {
                 SearchBar(
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        searchBarBounds = coords.boundsInRoot()
+                    },
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
                     onClear = { searchQuery = ""; focusManager.clearFocus() }
