@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.shoppingapp.model.Order
 import com.example.shoppingapp.model.Priority
 import com.example.shoppingapp.model.SubCategoryOption
@@ -87,6 +90,7 @@ fun AnimatedOrderCard(
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     val cardShape = RoundedCornerShape(20.dp)
+    val interactionSource = remember { MutableInteractionSource() }
     LaunchedEffect(selectionMode) {
         if (selectionMode) expanded = false
     }
@@ -115,6 +119,10 @@ fun AnimatedOrderCard(
             // Ensure press indication (ripple/overlay) respects the rounded corners.
             .clip(cardShape)
             .combinedClickable(
+                interactionSource = interactionSource,
+                // In selection mode, disable ripple/state-layer indication. The default indication can
+                // look like a lighter rectangle in the middle of a dimmed card, which feels odd.
+                indication = if (selectionMode) null else LocalIndication.current,
                 onLongClick = onLongPress,
                 onClick = {
                     if (selectionMode) onClick() else expanded = !expanded
@@ -123,7 +131,7 @@ fun AnimatedOrderCard(
         shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = when {
-                selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                selected -> MaterialTheme.colorScheme.primaryContainer
                 order.received -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 else -> MaterialTheme.colorScheme.surface
             }
@@ -133,10 +141,11 @@ fun AnimatedOrderCard(
             defaultElevation = if (order.received) 0.dp else 2.dp
         )
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Box {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -425,6 +434,18 @@ fun AnimatedOrderCard(
                         }
                     }
                 }
+            }
+
+            }
+
+            // Uniform, corner-respecting scrim when multi-select is active.
+            // This avoids a “lighter center rectangle” look from default press indications.
+            if (selectionMode && !selected) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.06f))
+                )
             }
         }
     }
