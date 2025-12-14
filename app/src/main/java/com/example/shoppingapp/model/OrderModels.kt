@@ -39,7 +39,9 @@ enum class FilterOption(val label: String) {
 // Ana kategori
 data class MainCategory(
     val id: Int,
-    val name: String
+    val name: String,
+    /** Optional user-defined detail/description shown under the title in the category list. */
+    val detail: String = ""
 )
 
 /**

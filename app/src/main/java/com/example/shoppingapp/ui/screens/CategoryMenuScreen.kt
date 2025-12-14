@@ -78,8 +78,8 @@ fun CategoryMenuScreen(
     mainCategories: List<MainCategory>,
     selectedMainCategoryId: Int?,
     onCategorySelected: (Int?) -> Unit,
-    onAddCategory: (String) -> Unit,
-    onRenameCategory: (Int, String) -> Unit,
+    onAddCategory: (name: String, detail: String) -> Unit,
+    onRenameCategory: (id: Int, name: String, detail: String) -> Unit,
     onDeleteCategory: (Int) -> Unit
 ) {
     val strings = LocalAppStrings.current
@@ -91,23 +91,28 @@ fun CategoryMenuScreen(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf<MainCategory?>(null) }
-    var inputText by rememberSaveable { mutableStateOf("") }
+    var nameInput by rememberSaveable { mutableStateOf("") }
+    var detailInput by rememberSaveable { mutableStateOf("") }
 
     val filteredCategories by remember(mainCategories, searchQuery) {
         derivedStateOf {
             val q = searchQuery.trim()
             if (q.isBlank()) mainCategories
-            else mainCategories.filter { it.name.contains(q, ignoreCase = true) }
+            else mainCategories.filter {
+                it.name.contains(q, ignoreCase = true) || it.detail.contains(q, ignoreCase = true)
+            }
         }
     }
 
     fun openAdd() {
-        inputText = ""
+        nameInput = ""
+        detailInput = ""
         showAddDialog = true
     }
 
     fun openEdit(category: MainCategory) {
-        inputText = category.name
+        nameInput = category.name
+        detailInput = category.detail
         showEditDialog = category
     }
 
@@ -218,7 +223,7 @@ fun CategoryMenuScreen(
                 val isSelected = selectedMainCategoryId == category.id
                 CategoryMenuCard(
                     title = category.name,
-                    subtitle = strings.categoryShowOrders,
+                    subtitle = category.detail.trim().ifBlank { strings.categoryShowOrders },
                     selected = isSelected,
                     leading = {
                         CategoryBadge(text = category.name.take(1))
@@ -250,7 +255,8 @@ fun CategoryMenuScreen(
 
     if (showAddDialog || showEditDialog != null) {
         val isEdit = showEditDialog != null
-        val trimmed = inputText.trim()
+        val trimmedName = nameInput.trim()
+        val trimmedDetail = detailInput.trim()
         AlertDialog(
             onDismissRequest = {
                 showAddDialog = false
@@ -258,28 +264,46 @@ fun CategoryMenuScreen(
             },
             title = { Text(if (isEdit) strings.categoryDialogEditTitle else strings.categoryDialogNewTitle) },
             text = {
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { inputText = it },
-                    label = { Text(strings.categoryNameLabel) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text(strings.categoryNameLabel) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        )
                     )
-                )
+
+                    OutlinedTextField(
+                        value = detailInput,
+                        onValueChange = { detailInput = it },
+                        label = { Text(strings.categoryDetailLabel) },
+                        placeholder = { Text(strings.categoryDetailPlaceholder) },
+                        singleLine = false,
+                        minLines = 2,
+                        maxLines = 4,
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    )
+                }
             },
             confirmButton = {
                 TextButton(
-                    enabled = trimmed.isNotBlank(),
+                    enabled = trimmedName.isNotBlank(),
                     onClick = {
-                        if (trimmed.isNotBlank()) {
+                        if (trimmedName.isNotBlank()) {
                             if (isEdit) {
-                                showEditDialog?.let { onRenameCategory(it.id, trimmed) }
+                                showEditDialog?.let { onRenameCategory(it.id, trimmedName, trimmedDetail) }
                             } else {
-                                onAddCategory(trimmed)
+                                onAddCategory(trimmedName, trimmedDetail)
                             }
                         }
                         showAddDialog = false

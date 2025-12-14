@@ -227,6 +227,7 @@ class AppStateRepository(
                 JSONObject()
                     .put("id", category.id)
                     .put("name", category.name)
+                    .put("detail", category.detail)
             )
         }
         return array.toString()
@@ -240,7 +241,9 @@ class AppStateRepository(
             result.add(
                 MainCategory(
                     id = obj.optInt("id"),
-                    name = obj.optString("name")
+                    name = obj.optString("name"),
+                    // Backward-compat: older versions didn't store detail.
+                    detail = obj.optString("detail", "")
                 )
             )
         }

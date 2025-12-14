@@ -238,16 +238,25 @@ fun MainApp(
                         persistSelectedCategory(categoryId)
                         scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
                     },
-                    onAddCategory = { name ->
+                    onAddCategory = { name, detail ->
                         if (name.isNotBlank()) {
-                            mainCategories.add(MainCategory(nextMainCategoryId++, name.trim()))
+                            mainCategories.add(
+                                MainCategory(
+                                    id = nextMainCategoryId++,
+                                    name = name.trim(),
+                                    detail = detail.trim()
+                                )
+                            )
                             persistCategories()
                         }
                     },
-                    onRenameCategory = { id, name ->
+                    onRenameCategory = { id, name, detail ->
                         val index = mainCategories.indexOfFirst { it.id == id }
                         if (index != -1 && name.isNotBlank()) {
-                            mainCategories[index] = mainCategories[index].copy(name = name.trim())
+                            mainCategories[index] = mainCategories[index].copy(
+                                name = name.trim(),
+                                detail = detail.trim()
+                            )
                             persistCategories()
                         }
                     },
