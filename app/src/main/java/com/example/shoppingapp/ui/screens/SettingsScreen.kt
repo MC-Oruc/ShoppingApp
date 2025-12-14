@@ -99,6 +99,7 @@ import com.example.shoppingapp.model.UserSubCategory
 import com.example.shoppingapp.ui.components.FeatureItem
 import com.example.shoppingapp.ui.components.ThemeModeItem
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
+import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.AppLanguage
 import com.example.shoppingapp.ui.strings.LocalAppStrings
@@ -111,6 +112,8 @@ fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     appLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
+    summaryCardDensity: SummaryCardDensity,
+    onSummaryCardDensityChange: (SummaryCardDensity) -> Unit,
     userSubCategories: List<UserSubCategory>,
     disabledBuiltInSubCategoryIds: Set<String>,
     builtInSubCategoryColors: Map<String, Int>,
@@ -237,6 +240,36 @@ fun SettingsScreen(
                             icon = Icons.Default.DarkMode,
                             selected = themeMode == ThemeMode.DARK,
                             onClick = { onThemeChange(ThemeMode.DARK) }
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(4.dp))
+                SettingsSectionHeader(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = strings.summaryCardDensityTitle
+                )
+            }
+
+            item {
+                SettingsCard {
+                    Column {
+                        ThemeModeItem(
+                            title = strings.summaryCardDensityComfortableTitle,
+                            subtitle = strings.summaryCardDensityComfortableSubtitle,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = summaryCardDensity == SummaryCardDensity.COMFORTABLE,
+                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMFORTABLE) }
+                        )
+                        SettingsItemDivider()
+                        ThemeModeItem(
+                            title = strings.summaryCardDensityCompactTitle,
+                            subtitle = strings.summaryCardDensityCompactSubtitle,
+                            icon = Icons.AutoMirrored.Filled.List,
+                            selected = summaryCardDensity == SummaryCardDensity.COMPACT,
+                            onClick = { onSummaryCardDensityChange(SummaryCardDensity.COMPACT) }
                         )
                     }
                 }
@@ -1494,6 +1527,8 @@ fun SettingsPreview() {
             onThemeChange = {},
             appLanguage = AppLanguage.TURKISH,
             onLanguageChange = {},
+            summaryCardDensity = SummaryCardDensity.COMFORTABLE,
+            onSummaryCardDensityChange = {},
             userSubCategories = emptyList(),
             disabledBuiltInSubCategoryIds = emptySet(),
             builtInSubCategoryColors = emptyMap(),

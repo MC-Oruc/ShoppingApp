@@ -34,6 +34,7 @@ import com.example.shoppingapp.ui.screens.CategoryMenuScreen
 import com.example.shoppingapp.ui.screens.OrderScreen
 import com.example.shoppingapp.ui.screens.SettingsScreen
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
+import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.AppLanguage
 import com.example.shoppingapp.ui.strings.LocalAppStrings
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
 
             var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
             var appLanguage by rememberSaveable { mutableStateOf(AppLanguage.TURKISH) }
+            var summaryCardDensity by rememberSaveable { mutableStateOf(SummaryCardDensity.COMFORTABLE) }
 
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 settingsRepo.themeFlow.collectLatest { saved ->
@@ -81,6 +83,12 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 settingsRepo.languageFlow.collectLatest { saved ->
                     appLanguage = saved
+                }
+            }
+
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.summaryCardDensityFlow.collectLatest { saved ->
+                    summaryCardDensity = saved
                 }
             }
 
@@ -98,6 +106,11 @@ class MainActivity : ComponentActivity() {
                         onLanguageChange = {
                             appLanguage = it
                             scope.launch { settingsRepo.saveLanguage(it) }
+                        },
+                        summaryCardDensity = summaryCardDensity,
+                        onSummaryCardDensityChange = {
+                            summaryCardDensity = it
+                            scope.launch { settingsRepo.saveSummaryCardDensity(it) }
                         }
                     )
                 }
@@ -112,7 +125,9 @@ fun MainApp(
     themeMode: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
     appLanguage: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit
+    onLanguageChange: (AppLanguage) -> Unit,
+    summaryCardDensity: SummaryCardDensity,
+    onSummaryCardDensityChange: (SummaryCardDensity) -> Unit
 ) {
     val context = LocalContext.current
     val appStateRepository = remember { AppStateRepository(context.appStateDataStore) }
@@ -275,6 +290,7 @@ fun MainApp(
                     userSubCategories = userSubCategories,
                     disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
                     builtInSubCategoryColors = builtInSubCategoryColors.value,
+                    summaryCardDensity = summaryCardDensity,
                     nextOrderId = nextOrderId,
                     onNextOrderIdChange = { nextOrderId = it },
                     onOrdersChange = { persistOrders() },
@@ -291,6 +307,8 @@ fun MainApp(
                     onThemeChange = onThemeChange,
                     appLanguage = appLanguage,
                     onLanguageChange = onLanguageChange,
+                    summaryCardDensity = summaryCardDensity,
+                    onSummaryCardDensityChange = onSummaryCardDensityChange,
                     userSubCategories = userSubCategories,
                     disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
                     builtInSubCategoryColors = builtInSubCategoryColors.value,

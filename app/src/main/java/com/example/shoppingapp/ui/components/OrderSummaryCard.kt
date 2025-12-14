@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
 import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.theme.SummaryCardDensity
 
 @Composable
 fun OrderSummaryCard(
@@ -39,14 +40,23 @@ fun OrderSummaryCard(
     received: Int,
     highPriority: Int,
     selectedFilter: FilterOption,
-    onFilterChange: (FilterOption) -> Unit
+    onFilterChange: (FilterOption) -> Unit,
+    density: SummaryCardDensity = SummaryCardDensity.COMPACT
 ) {
     val strings = LocalAppStrings.current
+    val compact = density == SummaryCardDensity.COMPACT
+
+    val cardCorner = if (compact) 20.dp else 24.dp
+    val cardShadow = if (compact) 6.dp else 8.dp
+    val containerPadding = if (compact) 14.dp else 20.dp
+    val contentSpacing = if (compact) 12.dp else 16.dp
+    val statRowSpacing = if (compact) 10.dp else 12.dp
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
+            .shadow(cardShadow, RoundedCornerShape(cardCorner)),
+        shape = RoundedCornerShape(cardCorner),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
         Box(
@@ -61,9 +71,9 @@ fun OrderSummaryCard(
                         )
                     )
                 )
-                .padding(20.dp)
+                .padding(containerPadding)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(contentSpacing)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -71,7 +81,7 @@ fun OrderSummaryCard(
                 ) {
                     Text(
                         text = strings.summaryTitle,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -81,7 +91,10 @@ fun OrderSummaryCard(
                             color = Color.White.copy(alpha = 0.2f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(
+                                    horizontal = if (compact) 10.dp else 12.dp,
+                                    vertical = if (compact) 4.dp else 6.dp
+                                ),
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -89,11 +102,11 @@ fun OrderSummaryCard(
                                     Icons.Default.Warning,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(if (compact) 14.dp else 16.dp)
                                 )
                                 Text(
                                     text = strings.highPriorityLabel(highPriority),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                                     color = Color.White
                                 )
                             }
@@ -103,7 +116,7 @@ fun OrderSummaryCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(statRowSpacing)
                 ) {
                     SummaryStatItem(
                         label = strings.summaryTotal,
@@ -111,7 +124,8 @@ fun OrderSummaryCard(
                         icon = Icons.AutoMirrored.Filled.List,
                         selected = selectedFilter == FilterOption.ALL,
                         onClick = { onFilterChange(FilterOption.ALL) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        density = density
                     )
                     SummaryStatItem(
                         label = strings.summaryPending,
@@ -119,7 +133,8 @@ fun OrderSummaryCard(
                         icon = Icons.Default.Refresh,
                         selected = selectedFilter == FilterOption.PENDING,
                         onClick = { onFilterChange(FilterOption.PENDING) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        density = density
                     )
                     SummaryStatItem(
                         label = strings.summaryReceived,
@@ -127,7 +142,8 @@ fun OrderSummaryCard(
                         icon = Icons.Default.CheckCircle,
                         selected = selectedFilter == FilterOption.RECEIVED,
                         onClick = { onFilterChange(FilterOption.RECEIVED) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        density = density
                     )
                 }
             }
@@ -142,40 +158,62 @@ fun SummaryStatItem(
     icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    density: SummaryCardDensity = SummaryCardDensity.COMPACT
 ) {
+    val compact = density == SummaryCardDensity.COMPACT
     val backgroundColor = if (selected) Color.White.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.08f)
     val contentAlpha = if (selected) 1f else 0.85f
 
     Surface(
         modifier = modifier,
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 16.dp),
         color = backgroundColor,
         tonalElevation = if (selected) 1.dp else 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = if (compact) 8.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = contentAlpha),
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            if (compact) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = contentAlpha),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = value.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = contentAlpha),
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = value.toString(),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = contentAlpha)
             )
         }

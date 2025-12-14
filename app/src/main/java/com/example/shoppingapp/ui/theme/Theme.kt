@@ -24,6 +24,17 @@ enum class ThemeMode {
     DARK        // Her zaman karanlık
 }
 
+/**
+ * Visual density for the "Overview / Genel Durum" summary card.
+ *
+ * - [COMPACT]: takes less vertical space.
+ * - [COMFORTABLE]: roomier, classic layout.
+ */
+enum class SummaryCardDensity {
+    COMPACT,
+    COMFORTABLE
+}
+
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,

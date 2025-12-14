@@ -74,6 +74,7 @@ import com.example.shoppingapp.ui.components.EditOrderDialog
 import com.example.shoppingapp.ui.components.OrderSummaryCard
 import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
+import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.builtInSubCategoryOptions
@@ -89,6 +90,7 @@ fun OrderScreen(
     disabledBuiltInSubCategoryIds: Set<String>,
     builtInSubCategoryColors: Map<String, Int>,
     selectedMainCategoryId: Int?,
+    summaryCardDensity: SummaryCardDensity,
     nextOrderId: Int,
     onNextOrderIdChange: (Int) -> Unit,
     onOrdersChange: (List<Order>) -> Unit,
@@ -450,7 +452,8 @@ fun OrderScreen(
                     received = orders.count { it.received },
                     highPriority = orders.count { !it.received && it.priority == Priority.HIGH },
                     selectedFilter = selectedFilter,
-                    onFilterChange = { selectedFilter = it }
+                    onFilterChange = { selectedFilter = it },
+                    density = summaryCardDensity
                 )
             }
 
@@ -597,6 +600,7 @@ fun OrderPreview() {
             disabledBuiltInSubCategoryIds = emptySet(),
             builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
+            summaryCardDensity = SummaryCardDensity.COMFORTABLE,
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},
             onOrdersChange = {},
@@ -624,6 +628,7 @@ fun OrderPreviewDark() {
             disabledBuiltInSubCategoryIds = emptySet(),
             builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
+            summaryCardDensity = SummaryCardDensity.COMFORTABLE,
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},
             onOrdersChange = {},
