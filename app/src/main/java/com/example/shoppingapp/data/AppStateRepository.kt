@@ -262,6 +262,7 @@ class AppStateRepository(
                 .put("subCategoryId", order.subCategoryId)
                 .put("note", order.note)
                 .put("link", order.link)
+                .put("previewImageUrl", order.previewImageUrl)
                 .put("createdAt", order.createdAt)
 
             if (order.budget == null) {
@@ -282,6 +283,25 @@ class AppStateRepository(
             val obj = array.getJSONObject(i)
 
             val link = obj.optString("link", "")
+            // Migration:
+            // - Newer versions may have stored previewImageUrls (JSONArray). We keep only the first.
+            // - Otherwise fall back to previewImageUrl.
+            val previewImageUrlFromList = if (obj.has("previewImageUrls") && !obj.isNull("previewImageUrls")) {
+                obj.optJSONArray("previewImageUrls")
+                    ?.optString(0)
+                    ?.trim()
+                    ?.ifBlank { null }
+            } else {
+                null
+            }
+
+            val previewImageUrl = previewImageUrlFromList
+                ?: if (obj.has("previewImageUrl") && !obj.isNull("previewImageUrl")) {
+                    obj.optString("previewImageUrl").trim().ifBlank { null }
+                } else {
+                    null
+                }
+
             val budget = if (obj.has("budget") && !obj.isNull("budget")) obj.optDouble("budget") else null
 
             // Backward-compat: older versions stored enum name under "subCategory".
@@ -302,6 +322,7 @@ class AppStateRepository(
                     subCategoryId = subCategoryId,
                     note = obj.optString("note"),
                     link = link,
+                    previewImageUrl = previewImageUrl,
                     budget = budget,
                     createdAt = obj.optLong("createdAt", System.currentTimeMillis())
                 )

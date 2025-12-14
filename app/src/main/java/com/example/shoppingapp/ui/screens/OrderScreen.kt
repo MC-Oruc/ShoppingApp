@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -82,8 +83,10 @@ import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.localization.LocalAppStrings
+import com.example.shoppingapp.util.OgPreviewImageExtractor
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,6 +107,7 @@ fun OrderScreen(
 ) {
     val strings = LocalAppStrings.current
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var newOrderTitle by rememberSaveable { mutableStateOf("") }
     var newOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
     var newOrderMainCategoryId by rememberSaveable { mutableStateOf(selectedMainCategoryId) }
@@ -197,6 +201,31 @@ fun OrderScreen(
         }
     }
 
+    fun fetchAndAttachPreviewImage(orderId: Int, link: String) {
+        val normalizedLink = link.trim()
+        if (normalizedLink.isEmpty()) return
+
+        scope.launch {
+            val previewUrl = OgPreviewImageExtractor.fetchPreviewImageUrl(normalizedLink)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: return@launch
+
+            val index = orders.indexOfFirst { it.id == orderId }
+            if (index == -1) return@launch
+
+            // If the user edited the link while we were fetching, don't write stale data.
+            if (orders[index].link.trim() != normalizedLink) return@launch
+
+            if (orders[index].previewImageUrl != previewUrl) {
+                orders[index] = orders[index].copy(
+                    previewImageUrl = previewUrl
+                )
+                onOrdersChange(orders)
+            }
+        }
+    }
+
     fun addOrder() {
         val title = newOrderTitle.trim()
         if (title.isEmpty()) return
@@ -223,6 +252,12 @@ fun OrderScreen(
         ))
         onNextOrderIdChange(newId + 1)
         onOrdersChange(orders)
+
+        // Fetch OG preview image after saving (best-effort). Coil will take care of image caching.
+        if (linkValue.isNotBlank()) {
+            fetchAndAttachPreviewImage(orderId = newId, link = linkValue)
+        }
+
         newOrderTitle = ""
         newOrderNote = ""
         newOrderBudget = ""
@@ -261,6 +296,14 @@ fun OrderScreen(
 
         val index = orders.indexOfFirst { it.id == id }
         if (index != -1) {
+            val previousLink = orders[index].link.trim()
+            val linkChanged = previousLink != linkValue
+            val nextPreviewUrl = when {
+                linkValue.isBlank() -> null
+                linkChanged -> null
+                else -> orders[index].previewImageUrl
+            }
+
             orders[index] = orders[index].copy(
                 title = title,
                 priority = editOrderPriority,
@@ -268,9 +311,14 @@ fun OrderScreen(
                 subCategoryId = editOrderSubCategoryId,
                 note = editOrderNote.trim(),
                 budget = budgetValue,
-                link = linkValue
+                link = linkValue,
+                previewImageUrl = nextPreviewUrl
             )
             onOrdersChange(orders)
+
+            if (linkValue.isNotBlank() && (linkChanged || nextPreviewUrl == null)) {
+                fetchAndAttachPreviewImage(orderId = id, link = linkValue)
+            }
         }
 
         editingOrderId = -1

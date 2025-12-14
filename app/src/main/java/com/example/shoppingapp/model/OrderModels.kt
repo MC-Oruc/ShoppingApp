@@ -148,6 +148,8 @@ data class Order(
     val subCategoryId: String = BuiltInSubCategoryIds.OTHER,
     val note: String = "",
     val link: String = "",
+    /** Preview image URL extracted from [link] (OG/Twitter/JSON-LD), best-effort. */
+    val previewImageUrl: String? = null,
     val budget: Double? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
