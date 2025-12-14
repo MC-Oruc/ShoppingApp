@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.example.shoppingapp.data.AppStateRepository
 import com.example.shoppingapp.data.SettingsRepository
 import com.example.shoppingapp.data.appStateDataStore
@@ -74,6 +76,9 @@ class MainActivity : ComponentActivity() {
             var themeMode by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
             var appLanguage by rememberSaveable { mutableStateOf(AppLanguage.TURKISH) }
             var summaryCardDensity by rememberSaveable { mutableStateOf(SummaryCardDensity.COMFORTABLE) }
+            var scaleFollowSystem by rememberSaveable { mutableStateOf(true) }
+            var uiScaleFactor by rememberSaveable { mutableStateOf(1f) }
+            var textScaleFactor by rememberSaveable { mutableStateOf(1f) }
 
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 settingsRepo.themeFlow.collectLatest { saved ->
@@ -92,9 +97,43 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.scaleFollowSystemFlow.collectLatest { saved ->
+                    scaleFollowSystem = saved
+                }
+            }
+
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.uiScaleFactorFlow.collectLatest { saved ->
+                    uiScaleFactor = saved
+                }
+            }
+
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                settingsRepo.textScaleFactorFlow.collectLatest { saved ->
+                    textScaleFactor = saved
+                }
+            }
+
+            val baseDensity = LocalDensity.current
+            val overriddenDensity = remember(baseDensity, scaleFollowSystem, uiScaleFactor, textScaleFactor) {
+                if (scaleFollowSystem) {
+                    baseDensity
+                } else {
+                    // Clamp to keep things within a reasonable range.
+                    val ui = uiScaleFactor.coerceIn(0.85f, 1.25f)
+                    val text = textScaleFactor.coerceIn(0.85f, 1.35f)
+                    Density(
+                        density = baseDensity.density * ui,
+                        fontScale = baseDensity.fontScale * text
+                    )
+                }
+            }
+
             ShoppingAppTheme(themeMode = themeMode) {
                 androidx.compose.runtime.CompositionLocalProvider(
-                    LocalAppStrings provides stringsFor(appLanguage)
+                    LocalAppStrings provides stringsFor(appLanguage),
+                    LocalDensity provides overriddenDensity
                 ) {
                     MainApp(
                         themeMode = themeMode,
@@ -111,6 +150,21 @@ class MainActivity : ComponentActivity() {
                         onSummaryCardDensityChange = {
                             summaryCardDensity = it
                             scope.launch { settingsRepo.saveSummaryCardDensity(it) }
+                        },
+                        scaleFollowSystem = scaleFollowSystem,
+                        onScaleFollowSystemChange = {
+                            scaleFollowSystem = it
+                            scope.launch { settingsRepo.saveScaleFollowSystem(it) }
+                        },
+                        uiScaleFactor = uiScaleFactor,
+                        onUiScaleFactorChange = {
+                            uiScaleFactor = it
+                            scope.launch { settingsRepo.saveUiScaleFactor(it) }
+                        },
+                        textScaleFactor = textScaleFactor,
+                        onTextScaleFactorChange = {
+                            textScaleFactor = it
+                            scope.launch { settingsRepo.saveTextScaleFactor(it) }
                         }
                     )
                 }
@@ -127,7 +181,13 @@ fun MainApp(
     appLanguage: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
     summaryCardDensity: SummaryCardDensity,
-    onSummaryCardDensityChange: (SummaryCardDensity) -> Unit
+    onSummaryCardDensityChange: (SummaryCardDensity) -> Unit,
+    scaleFollowSystem: Boolean,
+    onScaleFollowSystemChange: (Boolean) -> Unit,
+    uiScaleFactor: Float,
+    onUiScaleFactorChange: (Float) -> Unit,
+    textScaleFactor: Float,
+    onTextScaleFactorChange: (Float) -> Unit
 ) {
     val context = LocalContext.current
     val appStateRepository = remember { AppStateRepository(context.appStateDataStore) }
@@ -309,6 +369,12 @@ fun MainApp(
                     onLanguageChange = onLanguageChange,
                     summaryCardDensity = summaryCardDensity,
                     onSummaryCardDensityChange = onSummaryCardDensityChange,
+                    scaleFollowSystem = scaleFollowSystem,
+                    onScaleFollowSystemChange = onScaleFollowSystemChange,
+                    uiScaleFactor = uiScaleFactor,
+                    onUiScaleFactorChange = onUiScaleFactorChange,
+                    textScaleFactor = textScaleFactor,
+                    onTextScaleFactorChange = onTextScaleFactorChange,
                     userSubCategories = userSubCategories,
                     disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
                     builtInSubCategoryColors = builtInSubCategoryColors.value,
