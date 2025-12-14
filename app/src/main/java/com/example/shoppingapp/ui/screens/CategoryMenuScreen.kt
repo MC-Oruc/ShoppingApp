@@ -1,19 +1,23 @@
 package com.example.shoppingapp.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -31,8 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -40,14 +44,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
+import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,9 +71,20 @@ fun CategoryMenuScreen(
     onDeleteCategory: (Int) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val listState = rememberLazyListState()
+
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf<MainCategory?>(null) }
     var inputText by rememberSaveable { mutableStateOf("") }
+
+    val filteredCategories by remember(mainCategories, searchQuery) {
+        derivedStateOf {
+            val q = searchQuery.trim()
+            if (q.isBlank()) mainCategories
+            else mainCategories.filter { it.name.contains(q, ignoreCase = true) }
+        }
+    }
 
     fun openAdd() {
         inputText = ""
@@ -76,6 +97,7 @@ fun CategoryMenuScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(strings.categoryTitle, fontWeight = FontWeight.Bold) },
@@ -96,46 +118,42 @@ fun CategoryMenuScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                SearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onClear = { searchQuery = "" }
+                )
+            }
+
+            item {
                 Text(
                     text = strings.categoryInfo,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             item {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
+                CategoryMenuCard(
+                    title = strings.categoryAll,
+                    subtitle = strings.categoryShowOrders,
+                    selected = selectedMainCategoryId == null,
+                    leading = {
+                        CategoryBadge(icon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.List,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                        })
+                    },
                     onClick = { onCategorySelected(null) },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = if (selectedMainCategoryId == null)
-                            MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.List,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            strings.categoryAll,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.weight(1f))
+                    trailing = {
                         if (selectedMainCategoryId == null) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
@@ -144,63 +162,20 @@ fun CategoryMenuScreen(
                             )
                         }
                     }
-                }
+                )
             }
 
-            items(mainCategories, key = { it.id }) { category ->
+            items(filteredCategories, key = { it.id }) { category ->
                 val isSelected = selectedMainCategoryId == category.id
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = if (isSelected)
-                            MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surface
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxSize()
-                                    .clickable { onCategorySelected(category.id) }
-                            ) {
-                                Text(
-                                    text = category.name.take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onCategorySelected(category.id) }
-                        ) {
-                            Text(
-                                text = category.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = strings.categoryShowOrders,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
+                CategoryMenuCard(
+                    title = category.name,
+                    subtitle = strings.categoryShowOrders,
+                    selected = isSelected,
+                    leading = {
+                        CategoryBadge(text = category.name.take(1))
+                    },
+                    onClick = { onCategorySelected(category.id) },
+                    trailing = {
                         IconButton(onClick = { openEdit(category) }) {
                             Icon(Icons.Default.Edit, contentDescription = strings.categoryEdit)
                         }
@@ -219,13 +194,14 @@ fun CategoryMenuScreen(
                             )
                         }
                     }
-                }
+                )
             }
         }
     }
 
     if (showAddDialog || showEditDialog != null) {
         val isEdit = showEditDialog != null
+        val trimmed = inputText.trim()
         AlertDialog(
             onDismissRequest = {
                 showAddDialog = false
@@ -238,21 +214,29 @@ fun CategoryMenuScreen(
                     onValueChange = { inputText = it },
                     label = { Text(strings.categoryNameLabel) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (inputText.isNotBlank()) {
-                        if (isEdit) {
-                            showEditDialog?.let { onRenameCategory(it.id, inputText) }
-                        } else {
-                            onAddCategory(inputText)
+                TextButton(
+                    enabled = trimmed.isNotBlank(),
+                    onClick = {
+                        if (trimmed.isNotBlank()) {
+                            if (isEdit) {
+                                showEditDialog?.let { onRenameCategory(it.id, trimmed) }
+                            } else {
+                                onAddCategory(trimmed)
+                            }
                         }
+                        showAddDialog = false
+                        showEditDialog = null
                     }
-                    showAddDialog = false
-                    showEditDialog = null
-                }) {
+                ) {
                     Text(strings.actionSave)
                 }
             },
@@ -266,5 +250,96 @@ fun CategoryMenuScreen(
             },
             shape = RoundedCornerShape(24.dp)
         )
+    }
+}
+
+@Composable
+private fun CategoryMenuCard(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    leading: @Composable () -> Unit,
+    onClick: () -> Unit,
+    trailing: @Composable RowScope.() -> Unit
+) {
+    val targetContainer = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val containerColor by animateColorAsState(targetValue = targetContainer, label = "category_card_container")
+    val targetBorder = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val borderColor by animateColorAsState(targetValue = targetBorder, label = "category_card_border")
+
+    val shape = RoundedCornerShape(20.dp)
+
+    ElevatedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(BorderStroke(1.dp, borderColor), shape),
+        onClick = onClick,
+        shape = shape,
+        colors = CardDefaults.elevatedCardColors(containerColor = containerColor),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (selected) 3.dp else 1.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            leading()
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = trailing
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryBadge(
+    text: String? = null,
+    icon: (@Composable () -> Unit)? = null
+) {
+    val gradient = Brush.linearGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary
+        )
+    )
+
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(gradient),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            icon != null -> icon()
+            !text.isNullOrBlank() -> Text(
+                text = text.take(1).uppercase(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
     }
 }
