@@ -69,6 +69,7 @@ object TurkishStrings : AppStrings by EnglishStrings {
     override val subCategoryPickColorTitle: String = "Renk Seç"
     override val actionSave: String = "Kaydet"
     override val actionCancel: String = "İptal"
+    override val backAgainToExit: String = "Çıkmak için geri tuşuna tekrar basın"
     override val orderScreenTitle: String = "Sipariş Takip"
     override val orderSettingsContentDescription: String = "Ayarlar"
     override val selectedCountLabel: (Int) -> String = { count -> "$count seçildi" }

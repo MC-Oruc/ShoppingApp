@@ -69,6 +69,7 @@ object EnglishStrings : AppStrings {
     override val subCategoryPickColorTitle: String = "Pick a color"
     override val actionSave: String = "Save"
     override val actionCancel: String = "Cancel"
+    override val backAgainToExit: String = "Press back again to exit"
     override val orderScreenTitle: String = "Order Tracker"
     override val orderSettingsContentDescription: String = "Settings"
     override val selectedCountLabel: (Int) -> String = { count -> "$count selected" }

@@ -1,7 +1,11 @@
 package com.example.shoppingapp
 
+import android.app.Activity
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Spring
@@ -10,11 +14,14 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import com.example.shoppingapp.data.AppStateRepository
 import com.example.shoppingapp.data.SettingsRepository
@@ -190,9 +198,16 @@ fun MainApp(
     onTextScaleFactorChange: (Float) -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val appStateRepository = remember { AppStateRepository(context.appStateDataStore) }
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
     val scope = rememberCoroutineScope()
+
+    val density = LocalDensity.current
+
+    var lastBackPressedAtMs by rememberSaveable { mutableStateOf(0L) }
+    var exitToast by remember { mutableStateOf<Toast?>(null) }
+
     val mainCategories = remember { mutableStateListOf<MainCategory>() }
     val orders = remember { mutableStateListOf<Order>() }
     val userSubCategories = remember { mutableStateListOf<UserSubCategory>() }
@@ -289,23 +304,52 @@ fun MainApp(
         stiffness = Spring.StiffnessVeryLow
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            flingBehavior = PagerDefaults.flingBehavior(
+    BackHandler {
+        val currentPage = pagerState.currentPage
+        if (currentPage != 1) {
+            scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
+            return@BackHandler
+        }
+
+        val now = System.currentTimeMillis()
+        if (now - lastBackPressedAtMs <= 2000L) {
+            (context as? Activity)?.finish()
+        } else {
+            lastBackPressedAtMs = now
+
+            // Toast is naturally wrap-content ("as wide as the text") and matches the desired style.
+            exitToast?.cancel()
+            val yOffsetPx = with(density) { 72.dp.roundToPx() }
+            exitToast = Toast.makeText(context, strings.backAgainToExit, Toast.LENGTH_SHORT).apply {
+                setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, yOffsetPx)
+                show()
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // Let each screen handle its own safe area (status bar / cutout) so we don't double-pad.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            HorizontalPager(
                 state = pagerState,
-                pagerSnapDistance = PagerSnapDistance.atMost(1),
-                // Higher threshold => user must drag further to switch pages.
-                snapPositionalThreshold = 0.55f,
-                snapAnimationSpec = pagerAnimationSpec
-            ),
-            modifier = Modifier.fillMaxSize()
-        ) { page ->
-            when (page) {
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    pagerSnapDistance = PagerSnapDistance.atMost(1),
+                    // Higher threshold => user must drag further to switch pages.
+                    snapPositionalThreshold = 0.55f,
+                    snapAnimationSpec = pagerAnimationSpec
+                ),
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                when (page) {
                 0 -> CategoryMenuScreen(
                     mainCategories = mainCategories,
                     selectedMainCategoryId = selectedMainCategoryId,
@@ -467,6 +511,7 @@ fun MainApp(
                         scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
                     }
                 )
+            }
             }
         }
     }

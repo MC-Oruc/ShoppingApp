@@ -79,6 +79,7 @@ interface AppStrings {
     val subCategoryPickColorTitle: String
     val actionSave: String
     val actionCancel: String
+    val backAgainToExit: String
     val orderScreenTitle: String
     val orderSettingsContentDescription: String
     val selectedCountLabel: (Int) -> String
