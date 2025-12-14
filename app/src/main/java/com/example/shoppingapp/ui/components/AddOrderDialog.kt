@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,10 +37,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Priority
-import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.model.SubCategoryOption
+import com.example.shoppingapp.model.subCategoryIconFor
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.priorityLabel
-import com.example.shoppingapp.ui.strings.subCategoryLabel
 
 @Composable
 fun AddOrderDialog(
@@ -50,8 +51,9 @@ fun AddOrderDialog(
     mainCategoryId: Int?,
     onMainCategoryChange: (Int?) -> Unit,
     mainCategories: List<MainCategory>,
-    subCategory: SubCategory,
-    onSubCategoryChange: (SubCategory) -> Unit,
+    subCategoryId: String,
+    onSubCategoryChange: (String) -> Unit,
+    subCategoryOptions: List<SubCategoryOption>,
     note: String,
     onNoteChange: (String) -> Unit,
     budget: String,
@@ -74,8 +76,9 @@ fun AddOrderDialog(
         mainCategoryId = mainCategoryId,
         onMainCategoryChange = onMainCategoryChange,
         mainCategories = mainCategories,
-        subCategory = subCategory,
+        subCategoryId = subCategoryId,
         onSubCategoryChange = onSubCategoryChange,
+        subCategoryOptions = subCategoryOptions,
         note = note,
         onNoteChange = onNoteChange,
         budget = budget,
@@ -96,8 +99,9 @@ fun EditOrderDialog(
     mainCategoryId: Int?,
     onMainCategoryChange: (Int?) -> Unit,
     mainCategories: List<MainCategory>,
-    subCategory: SubCategory,
-    onSubCategoryChange: (SubCategory) -> Unit,
+    subCategoryId: String,
+    onSubCategoryChange: (String) -> Unit,
+    subCategoryOptions: List<SubCategoryOption>,
     note: String,
     onNoteChange: (String) -> Unit,
     budget: String,
@@ -120,8 +124,9 @@ fun EditOrderDialog(
         mainCategoryId = mainCategoryId,
         onMainCategoryChange = onMainCategoryChange,
         mainCategories = mainCategories,
-        subCategory = subCategory,
+        subCategoryId = subCategoryId,
         onSubCategoryChange = onSubCategoryChange,
+        subCategoryOptions = subCategoryOptions,
         note = note,
         onNoteChange = onNoteChange,
         budget = budget,
@@ -145,8 +150,9 @@ private fun OrderUpsertDialog(
     mainCategoryId: Int?,
     onMainCategoryChange: (Int?) -> Unit,
     mainCategories: List<MainCategory>,
-    subCategory: SubCategory,
-    onSubCategoryChange: (SubCategory) -> Unit,
+    subCategoryId: String,
+    onSubCategoryChange: (String) -> Unit,
+    subCategoryOptions: List<SubCategoryOption>,
     note: String,
     onNoteChange: (String) -> Unit,
     budget: String,
@@ -217,16 +223,17 @@ private fun OrderUpsertDialog(
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(SubCategory.entries) { sub ->
+                    items(subCategoryOptions, key = { it.id }) { sub ->
                         FilterChip(
-                            selected = subCategory == sub,
-                            onClick = { onSubCategoryChange(sub) },
-                            label = { Text(strings.subCategoryLabel(sub)) },
+                            selected = subCategoryId == sub.id,
+                            onClick = { onSubCategoryChange(sub.id) },
+                            label = { Text(sub.name) },
                             leadingIcon = {
                                 Icon(
-                                    sub.icon,
+                                    subCategoryIconFor(sub.iconId),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
+                                    tint = sub.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         )

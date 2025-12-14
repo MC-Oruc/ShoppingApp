@@ -2,8 +2,10 @@ package com.example.shoppingapp.ui.strings
 
 import androidx.compose.runtime.compositionLocalOf
 import com.example.shoppingapp.model.FilterOption
+import com.example.shoppingapp.model.BuiltInSubCategoryIds
 import com.example.shoppingapp.model.Priority
-import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.model.SubCategoryOption
+import com.example.shoppingapp.model.defaultBuiltInSubCategoryIconId
 
 enum class AppLanguage { TURKISH, ENGLISH }
 
@@ -47,6 +49,15 @@ data class AppStrings(
     val categoryDialogEditTitle: String,
     val categoryDialogNewTitle: String,
     val categoryNameLabel: String,
+    val subCategoryManageTitle: String,
+    val subCategoryManageDescription: String,
+    val subCategoryDialogNewTitle: String,
+    val subCategoryDialogEditTitle: String,
+    val subCategoryNameLabel: String,
+    val subCategoryDelete: String,
+    val subCategoryEmptyHint: String,
+    val subCategoryColorLabel: String,
+    val subCategoryPickColorTitle: String,
     val actionSave: String,
     val actionCancel: String,
     val orderScreenTitle: String,
@@ -144,6 +155,15 @@ private val TurkishStrings = AppStrings(
     categoryDialogEditTitle = "Kategori Düzenle",
     categoryDialogNewTitle = "Yeni Kategori",
     categoryNameLabel = "Kategori adı",
+    subCategoryManageTitle = "Alt Kategoriler",
+    subCategoryManageDescription = "Alt kategorileri yönetin. Bu liste, sipariş eklerken ve filtrelerken kullanılır.",
+    subCategoryDialogNewTitle = "Yeni Alt Kategori",
+    subCategoryDialogEditTitle = "Alt Kategoriyi Düzenle",
+    subCategoryNameLabel = "Alt kategori adı",
+    subCategoryDelete = "Alt kategoriyi sil",
+    subCategoryEmptyHint = "Henüz alt kategori yok. + ile ekleyebilirsiniz.",
+    subCategoryColorLabel = "Renk",
+    subCategoryPickColorTitle = "Renk Seç",
     actionSave = "Kaydet",
     actionCancel = "İptal",
     orderScreenTitle = "Sipariş Takip",
@@ -244,6 +264,15 @@ private val EnglishStrings = AppStrings(
     categoryDialogEditTitle = "Edit Category",
     categoryDialogNewTitle = "New Category",
     categoryNameLabel = "Category name",
+    subCategoryManageTitle = "Subcategories",
+    subCategoryManageDescription = "Manage subcategories. This list is used while adding orders and filtering.",
+    subCategoryDialogNewTitle = "New Subcategory",
+    subCategoryDialogEditTitle = "Edit Subcategory",
+    subCategoryNameLabel = "Subcategory name",
+    subCategoryDelete = "Delete subcategory",
+    subCategoryEmptyHint = "No subcategories yet. Tap + to add one.",
+    subCategoryColorLabel = "Color",
+    subCategoryPickColorTitle = "Pick a color",
     actionSave = "Save",
     actionCancel = "Cancel",
     orderScreenTitle = "Order Tracker",
@@ -320,13 +349,14 @@ fun AppStrings.priorityLabel(priority: Priority): String = when (priority) {
     Priority.LOW -> priorityLow
 }
 
-fun AppStrings.subCategoryLabel(subCategory: SubCategory): String = when (subCategory) {
-    SubCategory.FOOD -> subFood
-    SubCategory.DRINK -> subDrink
-    SubCategory.TOOL -> subTool
-    SubCategory.PERSONAL -> subPersonal
-    SubCategory.OTHER -> subOther
-}
+/** Built-in subcategories localized for the current language. */
+fun AppStrings.builtInSubCategoryOptions(): List<SubCategoryOption> = listOf(
+    SubCategoryOption(id = BuiltInSubCategoryIds.FOOD, name = subFood, iconId = defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.FOOD), colorArgb = null, isCustom = false),
+    SubCategoryOption(id = BuiltInSubCategoryIds.DRINK, name = subDrink, iconId = defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.DRINK), colorArgb = null, isCustom = false),
+    SubCategoryOption(id = BuiltInSubCategoryIds.TOOL, name = subTool, iconId = defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.TOOL), colorArgb = null, isCustom = false),
+    SubCategoryOption(id = BuiltInSubCategoryIds.PERSONAL, name = subPersonal, iconId = defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.PERSONAL), colorArgb = null, isCustom = false),
+    SubCategoryOption(id = BuiltInSubCategoryIds.OTHER, name = subOther, iconId = defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.OTHER), colorArgb = null, isCustom = false)
+)
 
 fun AppStrings.filterLabel(filter: FilterOption): String = when (filter) {
     FilterOption.ALL -> filterAll

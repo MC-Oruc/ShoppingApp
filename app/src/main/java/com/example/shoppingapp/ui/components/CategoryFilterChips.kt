@@ -13,12 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
-import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.model.SubCategoryOption
+import com.example.shoppingapp.model.subCategoryIconFor
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.filterLabel
-import com.example.shoppingapp.ui.strings.subCategoryLabel
 
 @Composable
 fun FilterChips(
@@ -48,9 +49,9 @@ fun FilterChips(
 
 @Composable
 fun CategoryFilterChips(
-    selectedCategory: SubCategory?,
-    onCategoryChange: (SubCategory?) -> Unit,
-    categories: List<SubCategory>
+    selectedCategoryId: String?,
+    onCategoryChange: (String?) -> Unit,
+    categories: List<SubCategoryOption>
 ) {
     val strings = LocalAppStrings.current
     LazyRow(
@@ -58,24 +59,27 @@ fun CategoryFilterChips(
     ) {
         item {
             FilterChip(
-                selected = selectedCategory == null,
+                selected = selectedCategoryId == null,
                 onClick = { onCategoryChange(null) },
                 label = { Text(strings.categoryFilterAll) },
-                leadingIcon = if (selectedCategory == null) {
+                leadingIcon = if (selectedCategoryId == null) {
                     { Icon(Icons.Default.Check, contentDescription = null, Modifier.size(18.dp)) }
                 } else null
             )
         }
-        items(SubCategory.entries.filter { it in categories }) { category ->
+        items(categories, key = { it.id }) { category ->
             FilterChip(
-                selected = selectedCategory == category,
-                onClick = { onCategoryChange(if (selectedCategory == category) null else category) },
-                label = { Text(strings.subCategoryLabel(category)) },
+                selected = selectedCategoryId == category.id,
+                onClick = {
+                    onCategoryChange(if (selectedCategoryId == category.id) null else category.id)
+                },
+                label = { Text(category.name) },
                 leadingIcon = {
                     Icon(
-                        category.icon,
+                        subCategoryIconFor(category.iconId),
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
+                        tint = category.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(

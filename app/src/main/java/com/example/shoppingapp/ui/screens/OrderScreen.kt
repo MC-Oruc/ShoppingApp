@@ -50,10 +50,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.FilterOption
+import com.example.shoppingapp.model.BuiltInSubCategoryIds
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Order
 import com.example.shoppingapp.model.Priority
-import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.model.SubCategoryOption
+import com.example.shoppingapp.model.UserSubCategory
 import com.example.shoppingapp.ui.components.AddOrderDialog
 import com.example.shoppingapp.ui.components.AnimatedOrderCard
 import com.example.shoppingapp.ui.components.CategoryFilterChips
@@ -64,12 +66,16 @@ import com.example.shoppingapp.ui.components.SearchBar
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.LocalAppStrings
+import com.example.shoppingapp.ui.strings.builtInSubCategoryOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrderScreen(
     mainCategories: List<MainCategory>,
     orders: SnapshotStateList<Order>,
+    userSubCategories: List<UserSubCategory>,
+    disabledBuiltInSubCategoryIds: Set<String>,
+    builtInSubCategoryColors: Map<String, Int>,
     selectedMainCategoryId: Int?,
     nextOrderId: Int,
     onNextOrderIdChange: (Int) -> Unit,
@@ -82,14 +88,14 @@ fun OrderScreen(
     var newOrderTitle by rememberSaveable { mutableStateOf("") }
     var newOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
     var newOrderMainCategoryId by rememberSaveable { mutableStateOf(selectedMainCategoryId) }
-    var newOrderSubCategory by rememberSaveable { mutableStateOf(SubCategory.OTHER) }
+    var newOrderSubCategoryId by rememberSaveable { mutableStateOf(BuiltInSubCategoryIds.OTHER) }
     var newOrderNote by rememberSaveable { mutableStateOf("") }
     var newOrderBudget by rememberSaveable { mutableStateOf("") }
     var newOrderLink by rememberSaveable { mutableStateOf("") }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FilterOption.ALL) }
-    var selectedSubCategory by rememberSaveable { mutableStateOf<SubCategory?>(null) }
+    var selectedSubCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -99,14 +105,32 @@ fun OrderScreen(
     var editOrderTitle by rememberSaveable { mutableStateOf("") }
     var editOrderPriority by rememberSaveable { mutableStateOf(Priority.MEDIUM) }
     var editOrderMainCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
-    var editOrderSubCategory by rememberSaveable { mutableStateOf(SubCategory.OTHER) }
+    var editOrderSubCategoryId by rememberSaveable { mutableStateOf(BuiltInSubCategoryIds.OTHER) }
     var editOrderNote by rememberSaveable { mutableStateOf("") }
     var editOrderBudget by rememberSaveable { mutableStateOf("") }
     var editOrderLink by rememberSaveable { mutableStateOf("") }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
-    val filteredOrders by remember(orders, searchQuery, selectedFilter, selectedMainCategoryId, selectedSubCategory) {
+    val subCategoryOptions = remember(strings, userSubCategories, disabledBuiltInSubCategoryIds, builtInSubCategoryColors) {
+        val builtIns = strings.builtInSubCategoryOptions()
+            .filter { it.id !in disabledBuiltInSubCategoryIds }
+            .map { opt ->
+                opt.copy(colorArgb = builtInSubCategoryColors[opt.id])
+            }
+        builtIns + userSubCategories.map {
+            SubCategoryOption(id = it.id, name = it.name, iconId = it.iconId, colorArgb = it.colorArgb, isCustom = true)
+        }
+    }
+    val subCategoryById = remember(subCategoryOptions) {
+        subCategoryOptions.associateBy { it.id }
+    }
+    val otherSubCategoryOption = remember(subCategoryById, strings) {
+        subCategoryById[BuiltInSubCategoryIds.OTHER]
+            ?: SubCategoryOption(id = BuiltInSubCategoryIds.OTHER, name = "Other", iconId = com.example.shoppingapp.model.defaultBuiltInSubCategoryIconId(BuiltInSubCategoryIds.OTHER), colorArgb = null, isCustom = false)
+    }
+
+    val filteredOrders by remember(orders, searchQuery, selectedFilter, selectedMainCategoryId, selectedSubCategoryId) {
         derivedStateOf {
             orders.filter { order ->
                 val matchesSearch = order.title.contains(searchQuery, ignoreCase = true) ||
@@ -118,7 +142,7 @@ fun OrderScreen(
                     FilterOption.RECEIVED -> order.received
                 }
                 val matchesMainCategory = selectedMainCategoryId == null || order.mainCategoryId == selectedMainCategoryId
-                val matchesSubCategory = selectedSubCategory == null || order.subCategory == selectedSubCategory
+                val matchesSubCategory = selectedSubCategoryId == null || order.subCategoryId == selectedSubCategoryId
                 matchesSearch && matchesFilter && matchesMainCategory && matchesSubCategory
             }.sortedWith(
                 compareBy<Order> { it.received }
@@ -153,7 +177,7 @@ fun OrderScreen(
             received = false,
             priority = newOrderPriority,
             mainCategoryId = newOrderMainCategoryId,
-            subCategory = newOrderSubCategory,
+            subCategoryId = newOrderSubCategoryId,
             note = newOrderNote.trim(),
             budget = budgetValue,
             link = linkValue
@@ -165,7 +189,7 @@ fun OrderScreen(
         newOrderBudget = ""
         newOrderLink = ""
         newOrderPriority = Priority.MEDIUM
-        newOrderSubCategory = SubCategory.OTHER
+        newOrderSubCategoryId = BuiltInSubCategoryIds.OTHER
         newOrderMainCategoryId = selectedMainCategoryId
         showAddDialog = false
     }
@@ -175,7 +199,7 @@ fun OrderScreen(
         editOrderTitle = order.title
         editOrderPriority = order.priority
         editOrderMainCategoryId = order.mainCategoryId
-        editOrderSubCategory = order.subCategory
+        editOrderSubCategoryId = order.subCategoryId
         editOrderNote = order.note
         editOrderBudget = order.budget?.toString() ?: ""
         editOrderLink = order.link
@@ -202,7 +226,7 @@ fun OrderScreen(
                 title = title,
                 priority = editOrderPriority,
                 mainCategoryId = editOrderMainCategoryId,
-                subCategory = editOrderSubCategory,
+                subCategoryId = editOrderSubCategoryId,
                 note = editOrderNote.trim(),
                 budget = budgetValue,
                 link = linkValue
@@ -359,7 +383,7 @@ fun OrderScreen(
                 ExtendedFloatingActionButton(
                     onClick = {
                         newOrderMainCategoryId = selectedMainCategoryId
-                        newOrderSubCategory = SubCategory.OTHER
+                        newOrderSubCategoryId = BuiltInSubCategoryIds.OTHER
                         showAddDialog = true
                     },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -398,9 +422,9 @@ fun OrderScreen(
 
             item {
                 CategoryFilterChips(
-                    selectedCategory = selectedSubCategory,
-                    onCategoryChange = { selectedSubCategory = it },
-                    categories = SubCategory.entries.toList()
+                    selectedCategoryId = selectedSubCategoryId,
+                    onCategoryChange = { selectedSubCategoryId = it },
+                    categories = subCategoryOptions
                 )
             }
 
@@ -415,11 +439,11 @@ fun OrderScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    if (searchQuery.isNotEmpty() || selectedFilter != FilterOption.ALL || selectedSubCategory != null) {
+                    if (searchQuery.isNotEmpty() || selectedFilter != FilterOption.ALL || selectedSubCategoryId != null) {
                         TextButton(onClick = {
                             searchQuery = ""
                             selectedFilter = FilterOption.ALL
-                            selectedSubCategory = null
+                            selectedSubCategoryId = null
                             onMainCategoryChange(null)
                         }) {
                             Text(strings.clearFilters)
@@ -435,8 +459,10 @@ fun OrderScreen(
                     items = filteredOrders,
                     key = { it.id }
                 ) { order ->
+                    val resolvedSubCategory = subCategoryById[order.subCategoryId] ?: otherSubCategoryOption
                     AnimatedOrderCard(
                         order = order,
+                        subCategory = resolvedSubCategory,
                         onMarkReceived = {
                             val index = orders.indexOfFirst { it.id == order.id }
                             if (index != -1 && !orders[index].received) {
@@ -471,8 +497,9 @@ fun OrderScreen(
             mainCategoryId = newOrderMainCategoryId,
             onMainCategoryChange = { newOrderMainCategoryId = it },
             mainCategories = mainCategories,
-            subCategory = newOrderSubCategory,
-            onSubCategoryChange = { newOrderSubCategory = it },
+            subCategoryId = newOrderSubCategoryId,
+            onSubCategoryChange = { newOrderSubCategoryId = it },
+            subCategoryOptions = subCategoryOptions,
             note = newOrderNote,
             onNoteChange = { newOrderNote = it },
             budget = newOrderBudget,
@@ -493,8 +520,9 @@ fun OrderScreen(
             mainCategoryId = editOrderMainCategoryId,
             onMainCategoryChange = { editOrderMainCategoryId = it },
             mainCategories = mainCategories,
-            subCategory = editOrderSubCategory,
-            onSubCategoryChange = { editOrderSubCategory = it },
+            subCategoryId = editOrderSubCategoryId,
+            onSubCategoryChange = { editOrderSubCategoryId = it },
+            subCategoryOptions = subCategoryOptions,
             note = editOrderNote,
             onNoteChange = { editOrderNote = it },
             budget = editOrderBudget,
@@ -513,13 +541,16 @@ fun OrderPreview() {
     ShoppingAppTheme {
         val previewOrders = remember {
             mutableStateListOf(
-                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
-                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK)
+                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK)
             )
         }
         OrderScreen(
             mainCategories = listOf(MainCategory(1, "Ev")),
             orders = previewOrders,
+            userSubCategories = emptyList(),
+            disabledBuiltInSubCategoryIds = emptySet(),
+            builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},
@@ -537,13 +568,16 @@ fun OrderPreviewDark() {
     ShoppingAppTheme(themeMode = ThemeMode.DARK) {
         val previewOrders = remember {
             mutableStateListOf(
-                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
-                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK)
+                Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+                Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK)
             )
         }
         OrderScreen(
             mainCategories = listOf(MainCategory(1, "Ev")),
             orders = previewOrders,
+            userSubCategories = emptyList(),
+            disabledBuiltInSubCategoryIds = emptySet(),
+            builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},

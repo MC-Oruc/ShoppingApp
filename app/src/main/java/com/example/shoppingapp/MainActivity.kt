@@ -38,12 +38,15 @@ import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.ui.strings.AppLanguage
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.stringsFor
+import com.example.shoppingapp.model.BuiltInSubCategoryIds
 import com.example.shoppingapp.model.MainCategory
 import com.example.shoppingapp.model.Order
 import com.example.shoppingapp.model.Priority
-import com.example.shoppingapp.model.SubCategory
+import com.example.shoppingapp.model.SubCategoryIconIds
+import com.example.shoppingapp.model.UserSubCategory
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private val defaultMainCategories = listOf(
     MainCategory(1, "Ev"),
@@ -52,11 +55,11 @@ private val defaultMainCategories = listOf(
 )
 
 private val defaultOrders = listOf(
-    Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategory = SubCategory.DRINK, note = "Taze kavrulmuş tercih edilsin"),
-    Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.DRINK),
-    Order(3, "Granola 500g - Fıstık", false, Priority.LOW, mainCategoryId = 1, subCategory = SubCategory.FOOD, note = "Şekersiz olsun"),
-    Order(4, "Deterjan 3L", false, Priority.MEDIUM, mainCategoryId = 1, subCategory = SubCategory.TOOL),
-    Order(5, "Şampuan", true, Priority.LOW, mainCategoryId = 2, subCategory = SubCategory.PERSONAL)
+    Order(1, "Kahve çekirdeği 1kg", false, Priority.HIGH, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK, note = "Taze kavrulmuş tercih edilsin"),
+    Order(2, "Yulaf sütü (3'lü paket)", true, Priority.MEDIUM, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.DRINK),
+    Order(3, "Granola 500g - Fıstık", false, Priority.LOW, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.FOOD, note = "Şekersiz olsun"),
+    Order(4, "Deterjan 3L", false, Priority.MEDIUM, mainCategoryId = 1, subCategoryId = BuiltInSubCategoryIds.TOOL),
+    Order(5, "Şampuan", true, Priority.LOW, mainCategoryId = 2, subCategoryId = BuiltInSubCategoryIds.PERSONAL)
 )
 
 class MainActivity : ComponentActivity() {
@@ -117,6 +120,10 @@ fun MainApp(
     val scope = rememberCoroutineScope()
     val mainCategories = remember { mutableStateListOf<MainCategory>() }
     val orders = remember { mutableStateListOf<Order>() }
+    val userSubCategories = remember { mutableStateListOf<UserSubCategory>() }
+    val disabledBuiltInSubCategoryIds = remember { mutableStateOf(emptySet<String>()) }
+    val builtInSubCategoryColors = remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val recentColors = remember { mutableStateOf<List<Int>>(emptyList()) }
     var nextMainCategoryId by rememberSaveable { mutableIntStateOf(1) }
     var nextOrderId by rememberSaveable { mutableIntStateOf(1) }
     var selectedMainCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -142,6 +149,32 @@ fun MainApp(
     }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.userSubCategoriesFlow.collectLatest { saved ->
+            userSubCategories.clear()
+            userSubCategories.addAll(saved)
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.disabledBuiltInSubCategoryIdsFlow.collectLatest { saved ->
+            // Keep as a State<Set<String>> so recomposition works.
+            disabledBuiltInSubCategoryIds.value = saved
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.builtInSubCategoryColorsFlow.collectLatest { saved ->
+            builtInSubCategoryColors.value = saved
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appStateRepository.recentColorsFlow.collectLatest { saved ->
+            recentColors.value = saved
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
         appStateRepository.selectedMainCategoryFlow.collectLatest { saved ->
             selectedMainCategoryId = saved
         }
@@ -153,6 +186,22 @@ fun MainApp(
 
     val persistOrders: () -> Unit = {
         scope.launch { appStateRepository.saveOrders(orders) }
+    }
+
+    val persistUserSubCategories: () -> Unit = {
+        scope.launch { appStateRepository.saveUserSubCategories(userSubCategories) }
+    }
+
+    val persistDisabledBuiltIns: () -> Unit = {
+        scope.launch { appStateRepository.saveDisabledBuiltInSubCategoryIds(disabledBuiltInSubCategoryIds.value) }
+    }
+
+    val persistBuiltInColors: () -> Unit = {
+        scope.launch { appStateRepository.saveBuiltInSubCategoryColors(builtInSubCategoryColors.value) }
+    }
+
+    val persistRecentColors: () -> Unit = {
+        scope.launch { appStateRepository.saveRecentColors(recentColors.value) }
     }
 
     val persistSelectedCategory: (Int?) -> Unit = { id ->
@@ -213,6 +262,9 @@ fun MainApp(
                     mainCategories = mainCategories,
                     selectedMainCategoryId = selectedMainCategoryId,
                     orders = orders,
+                    userSubCategories = userSubCategories,
+                    disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
+                    builtInSubCategoryColors = builtInSubCategoryColors.value,
                     nextOrderId = nextOrderId,
                     onNextOrderIdChange = { nextOrderId = it },
                     onOrdersChange = { persistOrders() },
@@ -229,6 +281,94 @@ fun MainApp(
                     onThemeChange = onThemeChange,
                     appLanguage = appLanguage,
                     onLanguageChange = onLanguageChange,
+                    userSubCategories = userSubCategories,
+                    disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
+                    builtInSubCategoryColors = builtInSubCategoryColors.value,
+                    recentColors = recentColors.value,
+                    onAddSubCategory = { name, iconId, colorArgb ->
+                        val trimmed = name.trim()
+                        val resolvedIconId = iconId.ifBlank { SubCategoryIconIds.TAG }
+                        if (trimmed.isNotEmpty()) {
+                            userSubCategories.add(
+                                UserSubCategory(
+                                    id = "custom_" + UUID.randomUUID().toString(),
+                                    name = trimmed,
+                                    iconId = resolvedIconId,
+                                    colorArgb = colorArgb
+                                )
+                            )
+                            persistUserSubCategories()
+                        }
+                    },
+                    onUpdateSubCategoryName = { id, newName ->
+                        val index = userSubCategories.indexOfFirst { it.id == id }
+                        if (index != -1) {
+                            val trimmed = newName.trim()
+                            if (trimmed.isNotEmpty()) {
+                                userSubCategories[index] = userSubCategories[index].copy(name = trimmed)
+                                persistUserSubCategories()
+                            }
+                        }
+                    },
+                    onUpdateSubCategoryIcon = { id, iconId ->
+                        val index = userSubCategories.indexOfFirst { it.id == id }
+                        if (index != -1) {
+                            userSubCategories[index] = userSubCategories[index].copy(
+                                iconId = iconId.ifBlank { SubCategoryIconIds.TAG }
+                            )
+                            persistUserSubCategories()
+                        }
+                    },
+                    onUpdateSubCategoryColor = { id, colorArgb ->
+                        val index = userSubCategories.indexOfFirst { it.id == id }
+                        if (index != -1) {
+                            userSubCategories[index] = userSubCategories[index].copy(colorArgb = colorArgb)
+                            persistUserSubCategories()
+                        }
+                    },
+                    onDeleteSubCategory = { id ->
+                        userSubCategories.removeAll { it.id == id }
+                        // Normalize any orders referencing the deleted subcategory.
+                        val changed = orders.indexOfFirst { it.subCategoryId == id } != -1
+                        if (changed) {
+                            for (i in orders.indices) {
+                                if (orders[i].subCategoryId == id) {
+                                    orders[i] = orders[i].copy(subCategoryId = BuiltInSubCategoryIds.OTHER)
+                                }
+                            }
+                            persistOrders()
+                        }
+                        persistUserSubCategories()
+                    },
+                    onDisableBuiltInSubCategory = { id ->
+                        if (id == BuiltInSubCategoryIds.OTHER) return@SettingsScreen
+                        disabledBuiltInSubCategoryIds.value = disabledBuiltInSubCategoryIds.value + id
+                        // Normalize any orders referencing the disabled built-in.
+                        val changed = orders.indexOfFirst { it.subCategoryId == id } != -1
+                        if (changed) {
+                            for (i in orders.indices) {
+                                if (orders[i].subCategoryId == id) {
+                                    orders[i] = orders[i].copy(subCategoryId = BuiltInSubCategoryIds.OTHER)
+                                }
+                            }
+                            persistOrders()
+                        }
+                        persistDisabledBuiltIns()
+                    },
+                    onRestoreBuiltInSubCategory = { id ->
+                        disabledBuiltInSubCategoryIds.value = disabledBuiltInSubCategoryIds.value - id
+                        persistDisabledBuiltIns()
+                    },
+                    onUpdateBuiltInSubCategoryColor = { id, colorArgb ->
+                        builtInSubCategoryColors.value = builtInSubCategoryColors.value.toMutableMap().apply {
+                            this[id] = colorArgb
+                        }
+                        persistBuiltInColors()
+                    },
+                    onRecentColorsChange = { colors ->
+                        recentColors.value = colors
+                        persistRecentColors()
+                    },
                     onBack = {
                         scope.launch { pagerState.animateScrollToPage(1, animationSpec = pagerAnimationSpec) }
                     }

@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.shoppingapp.model.Order
 import com.example.shoppingapp.model.Priority
+import com.example.shoppingapp.model.SubCategoryOption
+import com.example.shoppingapp.model.subCategoryIconFor
 import com.example.shoppingapp.ui.theme.ExpandEnterSpec
 import com.example.shoppingapp.ui.theme.ExpandExitSpec
 import com.example.shoppingapp.ui.theme.FadeEnterSpec
@@ -65,13 +67,13 @@ import com.example.shoppingapp.ui.theme.FadeExitSpec
 import com.example.shoppingapp.ui.theme.TweenMedium
 import com.example.shoppingapp.ui.strings.LocalAppStrings
 import com.example.shoppingapp.ui.strings.priorityLabel
-import com.example.shoppingapp.ui.strings.subCategoryLabel
 import java.text.NumberFormat
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AnimatedOrderCard(
     order: Order,
+    subCategory: SubCategoryOption,
     onMarkReceived: () -> Unit,
     onEdit: () -> Unit,
     onRebuy: () -> Unit,
@@ -174,13 +176,13 @@ fun AnimatedOrderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    order.subCategory.icon,
+                                    subCategoryIconFor(subCategory.iconId),
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = subCategory.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = strings.subCategoryLabel(order.subCategory),
+                                    text = subCategory.name,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
