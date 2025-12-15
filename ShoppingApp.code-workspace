@@ -2,6 +2,10 @@
 	// Workspace folders
     "folders": [
         {
+            "name": "root",
+            "path": "."
+        },
+        {
             "name": "app",
             "path": "./app"
         },
