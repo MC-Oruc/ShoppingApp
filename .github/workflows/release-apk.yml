@@ -1,0 +1,67 @@
+name: Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Decode keystore (from Secrets)
+        shell: pwsh
+        run: |
+          if (-not "${{ secrets.ANDROID_KEYSTORE_BASE64 }}") { throw "Missing secret: ANDROID_KEYSTORE_BASE64" }
+          $bytes = [Convert]::FromBase64String("${{ secrets.ANDROID_KEYSTORE_BASE64 }}")
+          $path = Join-Path $env:RUNNER_TEMP "release-keystore.jks"
+          [IO.File]::WriteAllBytes($path, $bytes)
+          "keystore_path=$path" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        id: keystore
+
+      - name: Build APK via repo script (Release)
+        shell: pwsh
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./scripts/check-assembleDebug.ps1 -Variant Release -SkipInstall
+
+      - name: Locate APK
+        id: apk
+        shell: pwsh
+        run: |
+          $apk = Get-ChildItem -Path "app/build/outputs/apk/release" -Filter "*.apk" | Select-Object -First 1
+          if (-not $apk) { throw "APK not found under app/build/outputs/apk/release" }
+          "apk_path=$($apk.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Generate SHA256
+        shell: pwsh
+        run: |
+          $apk = "${{ steps.apk.outputs.apk_path }}"
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $apk).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $apk)" | Out-File -FilePath "$apk.sha256" -Encoding ascii
+
+      - name: Create GitHub Release + upload assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ${{ steps.apk.outputs.apk_path }}
+            ${{ steps.apk.outputs.apk_path }}.sha256

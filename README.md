@@ -49,6 +49,8 @@ Don’t want to build locally? No problem.
 - Prebuilt APKs are provided via **GitHub Releases** (when available): **[Releases](../../releases)**
 - If you can’t find an APK there, it means a release hasn’t been published yet (or it was removed).
 
+Maintainers: see **[`docs/RELEASING.md`](docs/RELEASING.md)** for automated signed releases.
+
 ---
 
 <a name="getting-started"></a>

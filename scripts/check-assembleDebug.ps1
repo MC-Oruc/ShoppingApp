@@ -1,5 +1,11 @@
 [CmdletBinding()]
-param ()
+param (
+    # Build variant suffix used by Gradle tasks, e.g. Release / FastRelease.
+    [string]$Variant = "FastRelease",
+
+    # Skip device install/launch (useful for CI).
+    [switch]$SkipInstall
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -17,7 +23,7 @@ if (Test-Path "$root\gradlew.bat") {
 }
 
 # Set the build variant to assemble/install. Example: FastRelease (custom buildType defined in module)
-$variant = "FastRelease"
+$variant = $Variant
 
 $packageName = $null
 
@@ -71,6 +77,16 @@ if ($buildExitCode -ne 0) {
 Write-Host "Build successful!" -ForegroundColor Green
 
 # --- STEP 2: DEVICE CHECK AND INSTALL ---
+if ($SkipInstall) {
+    Write-Host "Install/launch skipped (-SkipInstall)." -ForegroundColor Gray
+    exit 0
+}
+
+if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
+    Write-Host "Warning: adb not found; skipping install/launch." -ForegroundColor Yellow
+    exit 0
+}
+
 Write-Host "Checking for connected devices..." -ForegroundColor Cyan
 $adbDevices = & adb devices
 

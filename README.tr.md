@@ -49,6 +49,8 @@ Projeyi derlemeden hızlıca denemek isterseniz:
 - Hazır APK’lar (mevcutsa) **GitHub Releases** sayfasında: **[Releases](../../releases)**
 - APK görünmüyorsa henüz release yayınlanmamış olabilir (veya kaldırılmış olabilir).
 
+Bakım yapanlar: otomatik imzalı release için **[`docs/RELEASING.md`](docs/RELEASING.md)** dosyasına bakın.
+
 ---
 
 <a name="baslarken"></a>

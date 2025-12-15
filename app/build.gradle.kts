@@ -10,6 +10,36 @@ android {
         version = release(36)
     }
 
+    // Optional release signing (recommended for GitHub Releases APKs).
+    // For open-source repos, do NOT commit keystores. Provide values via environment variables
+    // (or Gradle properties) and the build will use consistent signing.
+    val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+        ?: (findProperty("ANDROID_KEYSTORE_PATH") as String?)
+    val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        ?: (findProperty("ANDROID_KEYSTORE_PASSWORD") as String?)
+    val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+        ?: (findProperty("ANDROID_KEY_ALIAS") as String?)
+    val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        ?: (findProperty("ANDROID_KEY_PASSWORD") as String?)
+
+    val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+        !releaseKeystorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    signingConfigs {
+        // Create a dedicated config for consistent signing across GitHub Releases.
+        // If secrets are not provided, this config will not be used.
+        create("release") {
+            if (hasReleaseSigning) {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.example.shoppingapp"
         minSdk = 26
@@ -21,6 +51,12 @@ android {
     }
 
     buildTypes {
+        val preferredSigning = if (hasReleaseSigning) {
+            signingConfigs.getByName("release")
+        } else {
+            signingConfigs.getByName("debug")
+        }
+
         // Fastest build that still mimics release (no debugging tools, but no
         // code shrinking/obfuscation). Good for testers and quick QA builds.
         create("fastRelease") {
@@ -28,7 +64,7 @@ android {
             isDebuggable = false
             isMinifyEnabled = false
             isShrinkResources = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = preferredSigning
             matchingFallbacks += listOf("release")
         }
 
@@ -44,7 +80,7 @@ android {
                 "proguard-rules.pro"
             )
 
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = preferredSigning
         }
     }
     compileOptions {
