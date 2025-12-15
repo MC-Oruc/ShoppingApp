@@ -35,6 +35,19 @@ enum class SummaryCardDensity {
     COMFORTABLE
 }
 
+/**
+ * Display mode for the order list.
+ *
+ * - [CARD]: Full expandable cards with all details (default).
+ * - [COMPACT]: Condensed list items showing essential info only.
+ * - [GRID]: Two-column grid layout for quick overview.
+ */
+enum class OrderListViewMode {
+    CARD,
+    COMPACT,
+    GRID
+}
+
 private val DarkColorScheme = darkColorScheme(
     primary = PrimaryDark,
     onPrimary = OnPrimaryDark,

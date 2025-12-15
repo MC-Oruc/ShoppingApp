@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -75,10 +78,14 @@ import com.example.shoppingapp.model.UserSubCategory
 import com.example.shoppingapp.ui.components.AddOrderDialog
 import com.example.shoppingapp.ui.components.AnimatedOrderCard
 import com.example.shoppingapp.ui.components.CategoryFilterChips
+import com.example.shoppingapp.ui.components.CompactOrderItem
 import com.example.shoppingapp.ui.components.EmptyOrdersCard
 import com.example.shoppingapp.ui.components.EditOrderDialog
+import com.example.shoppingapp.ui.components.GridOrderItem
 import com.example.shoppingapp.ui.components.OrderSummaryCard
 import com.example.shoppingapp.ui.components.SearchBar
+import com.example.shoppingapp.ui.components.ViewModeSelector
+import com.example.shoppingapp.ui.theme.OrderListViewMode
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
@@ -98,6 +105,8 @@ fun OrderScreen(
     builtInSubCategoryColors: Map<String, Int>,
     selectedMainCategoryId: Int?,
     summaryCardDensity: SummaryCardDensity,
+    viewMode: OrderListViewMode,
+    onViewModeChange: (OrderListViewMode) -> Unit,
     nextOrderId: Int,
     onNextOrderIdChange: (Int) -> Unit,
     onOrdersChange: (List<Order>) -> Unit,
@@ -548,15 +557,24 @@ fun OrderScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    if (searchQuery.isNotEmpty() || selectedFilter != FilterOption.ALL || selectedSubCategoryId != null) {
-                        TextButton(onClick = {
-                            searchQuery = ""
-                            selectedFilter = FilterOption.ALL
-                            selectedSubCategoryId = null
-                            onMainCategoryChange(null)
-                        }) {
-                            Text(strings.clearFilters)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (searchQuery.isNotEmpty() || selectedFilter != FilterOption.ALL || selectedSubCategoryId != null) {
+                            TextButton(onClick = {
+                                searchQuery = ""
+                                selectedFilter = FilterOption.ALL
+                                selectedSubCategoryId = null
+                                onMainCategoryChange(null)
+                            }) {
+                                Text(strings.clearFilters)
+                            }
                         }
+                        ViewModeSelector(
+                            currentMode = viewMode,
+                            onModeChange = onViewModeChange
+                        )
                     }
                 }
             }
@@ -564,32 +582,96 @@ fun OrderScreen(
             if (filteredOrders.isEmpty()) {
                 item { EmptyOrdersCard(hasFilters = searchQuery.isNotEmpty() || selectedFilter != FilterOption.ALL) }
             } else {
-                items(
-                    items = filteredOrders,
-                    key = { it.id }
-                ) { order ->
-                    val resolvedSubCategory = subCategoryById[order.subCategoryId] ?: otherSubCategoryOption
-                    AnimatedOrderCard(
-                        order = order,
-                        subCategory = resolvedSubCategory,
-                        onMarkReceived = {
-                            val index = orders.indexOfFirst { it.id == order.id }
-                            if (index != -1 && !orders[index].received) {
-                                orders[index] = orders[index].copy(received = true)
-                                onOrdersChange(orders)
+                when (viewMode) {
+                    OrderListViewMode.CARD -> {
+                        items(
+                            items = filteredOrders,
+                            key = { it.id }
+                        ) { order ->
+                            val resolvedSubCategory = subCategoryById[order.subCategoryId] ?: otherSubCategoryOption
+                            AnimatedOrderCard(
+                                order = order,
+                                subCategory = resolvedSubCategory,
+                                onMarkReceived = {
+                                    val index = orders.indexOfFirst { it.id == order.id }
+                                    if (index != -1 && !orders[index].received) {
+                                        orders[index] = orders[index].copy(received = true)
+                                        onOrdersChange(orders)
+                                    }
+                                },
+                                onEdit = { openEdit(order) },
+                                onRebuy = { rebuy(order) },
+                                onRemove = {
+                                    orders.remove(order)
+                                    onOrdersChange(orders)
+                                },
+                                selectionMode = selectionMode,
+                                selected = selectedOrderIds.contains(order.id),
+                                onClick = { toggleSelection(order.id) },
+                                onLongPress = { startSelectionWith(order.id) }
+                            )
+                        }
+                    }
+                    OrderListViewMode.COMPACT -> {
+                        items(
+                            items = filteredOrders,
+                            key = { it.id }
+                        ) { order ->
+                            val resolvedSubCategory = subCategoryById[order.subCategoryId] ?: otherSubCategoryOption
+                            CompactOrderItem(
+                                order = order,
+                                subCategory = resolvedSubCategory,
+                                selectionMode = selectionMode,
+                                selected = selectedOrderIds.contains(order.id),
+                                onClick = {
+                                    if (selectionMode) {
+                                        toggleSelection(order.id)
+                                    } else {
+                                        openEdit(order)
+                                    }
+                                },
+                                onLongPress = { startSelectionWith(order.id) }
+                            )
+                        }
+                    }
+                    OrderListViewMode.GRID -> {
+                        // For grid, we'll use a nested grid pattern since we're in LazyColumn
+                        // Group items in pairs and render each pair as a Row
+                        val chunkedOrders = filteredOrders.chunked(2)
+                        items(
+                            items = chunkedOrders,
+                            key = { chunk -> chunk.firstOrNull()?.id ?: 0 }
+                        ) { chunk ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                chunk.forEach { order ->
+                                    val resolvedSubCategory = subCategoryById[order.subCategoryId] ?: otherSubCategoryOption
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        GridOrderItem(
+                                            order = order,
+                                            subCategory = resolvedSubCategory,
+                                            selectionMode = selectionMode,
+                                            selected = selectedOrderIds.contains(order.id),
+                                            onClick = {
+                                                if (selectionMode) {
+                                                    toggleSelection(order.id)
+                                                } else {
+                                                    openEdit(order)
+                                                }
+                                            },
+                                            onLongPress = { startSelectionWith(order.id) }
+                                        )
+                                    }
+                                }
+                                // If odd number of items, add empty spacer
+                                if (chunk.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
-                        },
-                        onEdit = { openEdit(order) },
-                        onRebuy = { rebuy(order) },
-                        onRemove = {
-                            orders.remove(order)
-                            onOrdersChange(orders)
-                        },
-                        selectionMode = selectionMode,
-                        selected = selectedOrderIds.contains(order.id),
-                        onClick = { toggleSelection(order.id) },
-                        onLongPress = { startSelectionWith(order.id) }
-                    )
+                        }
+                    }
                 }
             }
 
@@ -662,6 +744,8 @@ fun OrderPreview() {
             builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
             summaryCardDensity = SummaryCardDensity.COMFORTABLE,
+            viewMode = OrderListViewMode.CARD,
+            onViewModeChange = {},
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},
             onOrdersChange = {},
@@ -690,6 +774,8 @@ fun OrderPreviewDark() {
             builtInSubCategoryColors = emptyMap(),
             selectedMainCategoryId = null,
             summaryCardDensity = SummaryCardDensity.COMFORTABLE,
+            viewMode = OrderListViewMode.CARD,
+            onViewModeChange = {},
             nextOrderId = (previewOrders.maxOfOrNull { it.id } ?: 0) + 1,
             onNextOrderIdChange = {},
             onOrdersChange = {},

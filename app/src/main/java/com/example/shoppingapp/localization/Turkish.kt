@@ -134,4 +134,11 @@ object TurkishStrings : AppStrings by EnglishStrings {
     override val themeLightTitle: String = "Açık Tema"
     override val themeSystemSubtitle: String = "Cihaz ayarlarını takip et"
     override val themeSystemTitle: String = "Sistem Varsayılanı"
+    override val viewModeCardTitle: String = "Kartlar"
+    override val viewModeCardSubtitle: String = "Tüm detaylarla genişletilebilir kartlar"
+    override val viewModeCompactTitle: String = "Kompakt"
+    override val viewModeCompactSubtitle: String = "Sıkıştırılmış liste, daha fazla öğe görünür"
+    override val viewModeGridTitle: String = "Izgara"
+    override val viewModeGridSubtitle: String = "İki sütunlu genel bakış"
+    override val viewModeTitle: String = "Liste Görünümü"
 }

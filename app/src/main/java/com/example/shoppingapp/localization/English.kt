@@ -134,4 +134,11 @@ object EnglishStrings : AppStrings {
     override val themeLightTitle: String = "Light Theme"
     override val themeSystemSubtitle: String = "Match your device setting"
     override val themeSystemTitle: String = "Follow System"
+    override val viewModeCardTitle: String = "Cards"
+    override val viewModeCardSubtitle: String = "Expandable cards with full details"
+    override val viewModeCompactTitle: String = "Compact"
+    override val viewModeCompactSubtitle: String = "Condensed list, more items visible"
+    override val viewModeGridTitle: String = "Grid"
+    override val viewModeGridSubtitle: String = "Two-column overview"
+    override val viewModeTitle: String = "List View"
 }

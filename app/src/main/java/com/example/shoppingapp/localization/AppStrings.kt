@@ -137,6 +137,13 @@ interface AppStrings {
     val themeLightTitle: String
     val themeSystemSubtitle: String
     val themeSystemTitle: String
+    val viewModeCardTitle: String
+    val viewModeCardSubtitle: String
+    val viewModeCompactTitle: String
+    val viewModeCompactSubtitle: String
+    val viewModeGridTitle: String
+    val viewModeGridSubtitle: String
+    val viewModeTitle: String
 }
 
 /**

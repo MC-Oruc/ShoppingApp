@@ -44,6 +44,7 @@ import com.example.shoppingapp.ui.screens.CategoryMenuScreen
 import com.example.shoppingapp.ui.screens.OrderScreen
 import com.example.shoppingapp.ui.screens.SettingsScreen
 import com.example.shoppingapp.ui.theme.ShoppingAppTheme
+import com.example.shoppingapp.ui.theme.OrderListViewMode
 import com.example.shoppingapp.ui.theme.SummaryCardDensity
 import com.example.shoppingapp.ui.theme.ThemeMode
 import com.example.shoppingapp.localization.AppLanguage
@@ -217,6 +218,7 @@ fun MainApp(
     var nextMainCategoryId by rememberSaveable { mutableIntStateOf(1) }
     var nextOrderId by rememberSaveable { mutableIntStateOf(1) }
     var selectedMainCategoryId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var orderListViewMode by rememberSaveable { mutableStateOf(OrderListViewMode.CARD) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
         appStateRepository.ensureDefaults(defaultMainCategories, defaultOrders)
@@ -395,6 +397,8 @@ fun MainApp(
                     disabledBuiltInSubCategoryIds = disabledBuiltInSubCategoryIds.value,
                     builtInSubCategoryColors = builtInSubCategoryColors.value,
                     summaryCardDensity = summaryCardDensity,
+                    viewMode = orderListViewMode,
+                    onViewModeChange = { orderListViewMode = it },
                     nextOrderId = nextOrderId,
                     onNextOrderIdChange = { nextOrderId = it },
                     onOrdersChange = { persistOrders() },
